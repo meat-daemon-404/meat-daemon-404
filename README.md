@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/hsr-hero.gif" width="100%" alt="Honkai: Star Rail - MEAT-DAEMON-404" />
+  <img src="./assets/hsr-hero.gif" width="100%" alt="崩坏：星穹铁道" />
 
   <br />
 
