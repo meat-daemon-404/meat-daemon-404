@@ -1,4 +1,4 @@
-name: Update Star Rail Stats Card
+name: Update Star Rail Live Profile
 
 on:
   schedule:
@@ -27,20 +27,20 @@ jobs:
           pip install --quiet pillow
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei > /dev/null
 
-      - name: Refresh Simulated Universe telemetry card
+      - name: Refresh stats card & live HSR group chat
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_LOGIN: ${{ github.repository_owner }}
         run: python .github/scripts/update_stats_card.py
 
-      - name: Commit updated stats card
+      - name: Commit updated live assets
         run: |
-          if git diff --quiet assets/hsr-stats.jpg; then
-            echo "No stats changes"
+          if git diff --quiet assets/hsr-stats.jpg assets/hsr-groupchat.gif; then
+            echo "No live changes"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A assets/hsr-stats.jpg
-          git commit -m "chore: refresh Star Rail telemetry card"
+          git add -A assets/hsr-stats.jpg assets/hsr-groupchat.gif
+          git commit -m "chore: refresh live Star Rail stats & group chat"
           git push
