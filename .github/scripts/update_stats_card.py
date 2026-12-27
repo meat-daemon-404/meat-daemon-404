@@ -109,15 +109,15 @@ def main():
     for sx, sy in [(22, 22), (w - 22, 22), (22, h - 22), (w - 22, h - 22)]:
         draw_star4(d, sx, sy, 7, (*GOLD_BRIGHT, 240))
 
-    d.text((134, 44), "模拟宇宙  //  实时星海数据", font=f_zh_b, fill=(*GOLD_BRIGHT, 255))
-    d.text((134, 72), f"TRAIN: {stats['login'].upper()}  ·  LIVE SYNCED", font=f_serif, fill=(*CYAN, 235))
+    d.text((134, 44), "GitHub 实时数据", font=f_zh_b, fill=(*GOLD_BRIGHT, 255))
+    d.text((134, 72), f"{stats['login']}  ·  GitHub GraphQL API 同步", font=f_zh, fill=(*CYAN, 235))
 
     metrics = [
-        ("年度祝福", f"{stats['total']:,}"),
-        ("单日峰值", f"{stats['max_day']}"),
-        ("活跃天数", f"{stats['active_days']}D"),
-        ("公开星域", f"{stats['repos']}"),
-        ("星标累计", f"{stats['stars']}"),
+        ("年度提交", f"{stats['total']:,}"),
+        ("单日最高", f"{stats['max_day']}"),
+        ("活跃天数", f"{stats['active_days']}"),
+        ("公开仓库", f"{stats['repos']}"),
+        ("获得 Star", f"{stats['stars']}"),
     ]
     for i, (lbl, val) in enumerate(metrics):
         mx = 136 + i * 152

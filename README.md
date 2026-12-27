@@ -28,5 +28,5 @@
     </tr>
   </table>
 
-  <img src="./assets/hsr-stats.jpg" width="100%" alt="模拟宇宙 · 实时星海数据" />
+  <img src="./assets/hsr-stats.jpg" width="100%" alt="GitHub 实时数据" />
 </div>
