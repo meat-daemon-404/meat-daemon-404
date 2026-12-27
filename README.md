@@ -1,4 +1,6 @@
 <div align="center">
+  <img src="./assets/hero-express-fx.svg" width="100%" alt="Astral Express Dimensional Shatter" />
+  <img src="./assets/hsr-divider.svg" width="100%" alt="" />
   <img src="./assets/hsr-passport.svg" width="100%" alt="漫游签证 Trailblaze Profile" />
   <img src="./assets/hsr-divider.svg" width="100%" alt="" />
   <img src="./assets/showcase-hyacine.svg" width="100%" alt="风堇 Hyacine 角色展示柜" />
