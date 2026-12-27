@@ -1,30 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="36" viewBox="0 0 920 36" role="img" aria-label="Star Rail Divider">
+<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="42" viewBox="0 0 1344 42" role="img" aria-label="Star Rail Divider">
   <defs>
     <linearGradient id="dl" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#f5d78e" stop-opacity="0"/>
-      <stop offset="45%" stop-color="#f5d78e" stop-opacity="0.78"/>
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#7dd3fc" stop-opacity="0.55"/>
       <stop offset="50%" stop-color="#fff3c4" stop-opacity="1"/>
-      <stop offset="55%" stop-color="#f5d78e" stop-opacity="0.78"/>
-      <stop offset="100%" stop-color="#f5d78e" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#c084fc" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="comet" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#5ec8ff" stop-opacity="0"/>
-      <stop offset="68%" stop-color="#f5d78e" stop-opacity="0.9"/>
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0"/>
+      <stop offset="68%" stop-color="#f5d78e" stop-opacity="0.92"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
     </linearGradient>
     <filter id="dg" x="-50%" y="-120%" width="200%" height="340%">
-      <feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feGaussianBlur stdDeviation="2.8" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <line x1="20" y1="18" x2="900" y2="18" stroke="url(#dl)" stroke-width="1.2"/>
-  <rect x="-120" y="16.5" width="120" height="3" rx="1.5" fill="url(#comet)" filter="url(#dg)">
-    <animateTransform attributeName="transform" type="translate" values="0,0;1160,0" dur="3.8s" repeatCount="indefinite"/>
+  <line x1="20" y1="21" x2="1324" y2="21" stroke="url(#dl)" stroke-width="1.4"/>
+  <rect x="-180" y="19" width="180" height="4" rx="2" fill="url(#comet)" filter="url(#dg)">
+    <animateTransform attributeName="transform" type="translate" values="0,0;1704,0" dur="3.8s" repeatCount="indefinite"/>
   </rect>
-  <g transform="translate(460,18)" filter="url(#dg)">
-    <path d="M0,-11 Q2,-2 11,0 Q2,2 0,11 Q-2,2 -11,0 Q-2,-2 0,-11 Z" fill="#fff3c4">
+  <g transform="translate(672,21)" filter="url(#dg)">
+    <path d="M0,-12.5 Q2.5,-2.5 12.5,0 Q2.5,2.5 0,12.5 Q-2.5,2.5 -12.5,0 Q-2.5,-2.5 0,-12.5 Z" fill="#fff3c4">
       <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="10s" repeatCount="indefinite"/>
     </path>
-    <circle r="2.2" fill="#ffffff"/>
+    <circle r="2.6" fill="#ffffff"/>
   </g>
 </svg>
