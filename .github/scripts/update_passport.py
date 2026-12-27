@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refreshes unified 1344x622 HD 60fps assets/hsr-passport.svg every 6h via GitHub Actions."""
+"""Refreshes unified 1408x686 (1344x622 inner + 32px bleed) 4-layer breakout 60fps assets/hsr-passport.svg every 6h."""
 
 from __future__ import annotations
 
@@ -36,6 +36,10 @@ query($login: String!) {
 }
 """
 
+FRAME_W = 1344
+BLEED = 32
+CW = FRAME_W + BLEED * 2  # 1408
+
 GOLD = (238, 206, 132)
 GOLD_BRIGHT = (255, 242, 198)
 WHITE = (244, 246, 252)
@@ -64,9 +68,19 @@ def contain_fit(im: Image.Image, tw: int, th: int) -> Image.Image:
     return im.resize((max(1, int(im.width * sc)), max(1, int(im.height * sc))), Image.Resampling.LANCZOS)
 
 
-def star4_path(r: float = 9.5, inner: float = 0.2) -> str:
+def star4(r: float, inner: float = 0.18) -> str:
     ir = r * inner
     return f"M0,{-r:.1f} Q{ir:.1f},{-ir:.1f} {r:.1f},0 Q{ir:.1f},{ir:.1f} 0,{r:.1f} Q{-ir:.1f},{ir:.1f} {-r:.1f},0 Q{-ir:.1f},{-ir:.1f} 0,{-r:.1f} Z"
+
+
+def to_b64_webp(im: Image.Image, q: int = 86) -> str:
+    buf = io.BytesIO()
+    im.convert("RGBA").save(buf, format="WEBP", quality=q, method=5)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def file_b64(path: Path) -> str:
+    return base64.b64encode(path.read_bytes()).decode("ascii")
 
 
 def fetch_stats() -> dict:
@@ -76,12 +90,18 @@ def fetch_stats() -> dict:
         req = urllib.request.Request(
             "https://api.github.com/graphql",
             data=payload,
-            headers={"Authorization": f"bearer {token}", "Content-Type": "application/json", "User-Agent": f"{LOGIN}-passport"},
+            headers={
+                "Authorization": f"bearer {token}",
+                "Content-Type": "application/json",
+                "User-Agent": f"{LOGIN}-passport",
+            },
             method="POST",
         )
         raw = json.loads(urllib.request.urlopen(req, timeout=30).read().decode("utf-8"))
     else:
-        raw = json.loads(subprocess.check_output(["gh", "api", "graphql", "--input", "-"], input=payload).decode("utf-8"))
+        raw = json.loads(
+            subprocess.check_output(["gh", "api", "graphql", "--input", "-"], input=payload).decode("utf-8")
+        )
     u = raw["data"]["user"]
     cal = u["contributionsCollection"]["contributionCalendar"]
     counts = [day["contributionCount"] for wk in cal["weeks"] for day in wk["contributionDays"]]
@@ -97,15 +117,32 @@ def fetch_stats() -> dict:
 
 def main():
     stats = fetch_stats()
-    w, h = 1344, 622
-    bg = Image.open(TPL / "passport_bg.jpg").convert("RGBA")
-    ov = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(ov)
+    fh = 622
+    ch = fh + BLEED * 2  # 686
+    char_sz = 720
+    char_x = CW - char_sz + 12  # 700 — cleanly clears stats box at x=688
+    char_y = -6
+
+    bg_b64 = file_b64(TPL / "passport_bg_4l.jpg")
+    scrim_b64 = file_b64(TPL / "passport_scrim_4l.webp")
+    char_b64 = file_b64(TPL / "passport_char_4l.webp")
+    logo_b64 = file_b64(TPL / "logo_cn_sm.png")
 
     sb = ["/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", r"C:\Windows\Fonts\georgiab.ttf"]
     sr = ["/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf", r"C:\Windows\Fonts\georgia.ttf"]
-    zb = ["/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", r"C:\Windows\Fonts\msyhbd.ttc"]
-    zr = ["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", r"C:\Windows\Fonts\msyh.ttc"]
+    zb = [
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+        r"C:\Windows\Fonts\msyhbd.ttc",
+    ]
+    zr = [
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+        r"C:\Windows\Fonts\msyh.ttc",
+    ]
+
+    ov = Image.new("RGBA", (FRAME_W, fh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
 
     d.text((68, 48), "漫游签证", font=load_font(zb, 28), fill=(*GOLD_BRIGHT, 255))
     d.text((196, 58), "TRAILBLAZE PROFILE", font=load_font(sr, 16), fill=(*GOLD, 215))
@@ -118,10 +155,10 @@ def main():
     d = ImageDraw.Draw(ov)
 
     d.text((216, 134), stats["login"], font=load_font(sb, 38), fill=(*WHITE, 255))
-    d.rounded_rectangle([216, 190, 404, 224], radius=17, fill=(24, 32, 62, 215), outline=(*GOLD, 165), width=1)
+    d.rounded_rectangle([216, 190, 404, 224], radius=17, fill=(24, 32, 62, 218), outline=(*GOLD, 168), width=1)
     d.text((310, 196), "GitHub 实时同步", anchor="mt", font=load_font(zr, 15), fill=(*GOLD_BRIGHT, 245))
 
-    d.rounded_rectangle([68, 272, 656, 418], radius=12, fill=(14, 20, 42, 192), outline=(*GOLD, 125), width=1)
+    d.rounded_rectangle([68, 272, 656, 418], radius=12, fill=(12, 16, 36, 232), outline=(*GOLD, 150), width=1)
     for i, (lbl, val) in enumerate([
         ("年度提交", f"{stats['total']:,}"),
         ("单日最高", f"{stats['max_day']}"),
@@ -161,105 +198,67 @@ def main():
         d = ImageDraw.Draw(ov)
         d.text((sx + 31, sy + 70), nm, anchor="mt", font=load_font(zr, 13), fill=(*WHITE, 232))
 
-    bg.alpha_composite(ov)
-    buf = io.BytesIO()
-    bg.convert("RGB").save(buf, format="JPEG", quality=87, optimize=True, progressive=True)
-    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    ui_b64 = to_b64_webp(ov, 86)
 
     rng = random.Random(100)
-    L = [
-        '<g opacity="0.58">'
-        '<circle cx="986" cy="304" r="228" fill="none" stroke="#7dd3fc" stroke-width="1.35" stroke-dasharray="22 12 4 12">'
-        '<animateTransform attributeName="transform" type="rotate" from="0 986 304" to="360 986 304" dur="28s" repeatCount="indefinite"/>'
-        '</circle>'
-        '<circle cx="986" cy="304" r="178" fill="none" stroke="#f5d78e" stroke-width="1.0" stroke-dasharray="10 10">'
-        '<animateTransform attributeName="transform" type="rotate" from="360 986 304" to="0 986 304" dur="20s" repeatCount="indefinite"/>'
-        '</circle></g>',
-        '<circle cx="986" cy="304" r="50" fill="none" stroke="#7dd3fc" stroke-width="2.0" opacity="0" filter="url(#fg100)">'
-        '<animate attributeName="r" values="64;333" dur="3.8s" repeatCount="indefinite"/>'
-        '<animate attributeName="opacity" values="0.62;0.28;0" keyTimes="0;0.35;1" dur="3.8s" repeatCount="indefinite"/></circle>',
-        '<circle cx="986" cy="304" r="50" fill="none" stroke="#fff3c4" stroke-width="2.0" opacity="0" filter="url(#fg100)">'
-        '<animate attributeName="r" values="64;333" dur="3.8s" begin="-1.9s" repeatCount="indefinite"/>'
-        '<animate attributeName="opacity" values="0.62;0.28;0" keyTimes="0;0.35;1" dur="3.8s" begin="-1.9s" repeatCount="indefinite"/></circle>',
-        f'<rect x="-320" y="0" width="210" height="{h}" fill="url(#sh100)" transform="skewX(-24)">'
-        f'<animate attributeName="x" values="-340;{w + 360};{w + 360}" keyTimes="0;0.35;1" dur="6.6s" begin="-1.3s" repeatCount="indefinite"/></rect>',
-        '<circle cx="986" cy="260" r="96" fill="url(#core100)" opacity="0.48">'
-        '<animate attributeName="r" values="84;132;84" dur="3.6s" repeatCount="indefinite"/></circle>',
-        '<circle cx="128" cy="180" r="66" fill="none" stroke="#fff3c4" stroke-width="1.5" stroke-dasharray="18 10" opacity="0.78">'
-        '<animateTransform attributeName="transform" type="rotate" from="0 128 180" to="360 128 180" dur="16s" repeatCount="indefinite"/></circle>',
-    ]
-    for gx, gy, gr, beg in [(830, 292, 22, 0.0), (1055, 160, 20, 0.9), (985, 340, 18, 1.7), (1180, 260, 20, 2.5)]:
-        L.append(
-            f'<g transform="translate({gx},{gy})" filter="url(#sg100)"><path d="{star4_path(gr, 0.15)}" fill="#fffef0" opacity="0">'
-            f'<animate attributeName="opacity" values="0;0.98;0.1;0" keyTimes="0;0.2;0.45;1" dur="3.8s" begin="-{beg}s" repeatCount="indefinite"/>'
-            f'<animateTransform attributeName="transform" type="scale" values="0.3;1.15;0.3" dur="3.8s" begin="-{beg}s" repeatCount="indefinite"/></path></g>'
-        )
-    cols = ["#7dd3fc", "#f9a8d4", "#fff3c4", "#a7f3d0"]
-    for i in range(28):
-        px, py = rng.uniform(520, w - 28), rng.uniform(36, h - 18)
-        sr_v, dur, beg = rng.uniform(4.0, 9.0), rng.uniform(3.4, 6.2), rng.uniform(0, 5.5)
-        L.append(
-            f'<g transform="translate({px:.1f},{py:.1f})" filter="url(#sg100)"><path d="{star4_path(sr_v, 0.2)}" fill="{cols[i % 4]}" opacity="0">'
-            f'<animateTransform attributeName="transform" type="translate" values="0,42;0,-155" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0;0.98;0.45;0" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/></path></g>'
+    ax, ay = BLEED + 975, BLEED + 298
+    stars_fg = []
+    cols = ["#7dd3fc", "#f9a8d4", "#fff3c4", "#a7f3d0", "#ffffff"]
+    for i in range(30):
+        px, py = rng.uniform(420, CW - 12), rng.uniform(10, ch - 10)
+        sr_v, dur, beg = rng.uniform(4.2, 10.0), rng.uniform(3.2, 5.8), rng.uniform(0, 5.5)
+        stars_fg.append(
+            f'<g transform="translate({px:.1f},{py:.1f})" filter="url(#sgP)">'
+            f'<path d="{star4(sr_v, 0.18)}" fill="{cols[i % 5]}" opacity="0">'
+            f'<animateTransform attributeName="transform" type="translate" values="0,50;0,-175" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;0.96;0.5;0" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/></path></g>'
         )
 
-    frame = (
-        f'<rect x="2" y="2" width="{w - 4}" height="{h - 4}" rx="18" fill="none" stroke="url(#bdr100)" stroke-width="2.6" opacity="0.92"/>'
-        f'<rect x="9" y="9" width="{w - 18}" height="{h - 18}" rx="13" fill="none" stroke="#fff3c4" stroke-opacity="0.28" stroke-width="1"/>'
-    )
-    for (cx0, cy0), beg in zip([(22, 22), (w - 22, 22), (22, h - 22), (w - 22, h - 22)], [0, 0.7, 1.4, 2.1]):
-        frame += (
-            f'<g transform="translate({cx0},{cy0})"><path d="{star4_path(9.5, 0.2)}" fill="#fff3c4" opacity="0.5">'
-            f'<animate attributeName="opacity" values="0.35;1;0.35" dur="2.8s" begin="-{beg}s" repeatCount="indefinite"/></path></g>'
-        )
-
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img">
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{CW}" height="{ch}" viewBox="0 0 {CW} {ch}" role="img" aria-label="Trailblaze Profile">
   <defs>
-    <clipPath id="cp100"><rect x="2" y="2" width="{w - 4}" height="{h - 4}" rx="18"/></clipPath>
-    <radialGradient id="core100" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
-      <stop offset="40%" stop-color="#7dd3fc" stop-opacity="0.48"/>
-      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0"/>
+    <clipPath id="inP"><rect x="{BLEED}" y="{BLEED}" width="{FRAME_W}" height="{fh}" rx="18"/></clipPath>
+    <radialGradient id="prP" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0.82"/><stop offset="38%" stop-color="#7dd3fc" stop-opacity="0.46"/>
+      <stop offset="70%" stop-color="#f9a8d4" stop-opacity="0.22"/><stop offset="100%" stop-color="#000" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="sh100" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0"/>
-      <stop offset="46%" stop-color="#fff3c4" stop-opacity="0.14"/>
-      <stop offset="52%" stop-color="#ffffff" stop-opacity="0.24"/>
-      <stop offset="58%" stop-color="#7dd3fc" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0"/>
+    <linearGradient id="bdrP" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/><stop offset="50%" stop-color="#f5d78e"/><stop offset="100%" stop-color="#f9a8d4"/>
     </linearGradient>
-    <linearGradient id="bdr100" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7dd3fc"/>
-      <stop offset="50%" stop-color="#f5d78e"/>
-      <stop offset="100%" stop-color="#7dd3fc"/>
+    <linearGradient id="shP" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0"/><stop offset="48%" stop-color="#fff3c4" stop-opacity="0.16"/>
+      <stop offset="52%" stop-color="#fff" stop-opacity="0.26"/><stop offset="100%" stop-color="#f9a8d4" stop-opacity="0"/>
     </linearGradient>
-    <filter id="fg100" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="5" result="b1"/>
-      <feGaussianBlur stdDeviation="10" result="b2"/>
-      <feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <filter id="sg100" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="2.2" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
+    <filter id="fgP" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" result="b1"/><feGaussianBlur stdDeviation="12" result="b2"/><feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="sgP" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="wpP" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="9" result="n"><animate attributeName="baseFrequency" values="0.012 0.03;0.02 0.045;0.012 0.03" dur="4.4s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="15" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="rimP" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="0" stdDeviation="11" flood-color="#bae6fd" flood-opacity="0.58"/></filter>
   </defs>
-  <g clip-path="url(#cp100)">
-    <g transform="translate({w / 2},{h / 2})">
-      <g>
-        <animateTransform attributeName="transform" type="scale" values="1.0;1.022;1.0" dur="8.2s" repeatCount="indefinite"/>
-        <g transform="translate({-w / 2},{-h / 2})">
-          <image href="data:image/jpeg;base64,{b64}" width="{w}" height="{h}"/>
-          {''.join(L)}
-        </g>
-      </g>
+  <g clip-path="url(#inP)">
+    <image href="data:image/jpeg;base64,{bg_b64}" x="{BLEED - 45}" y="{BLEED - 15}" width="{FRAME_W + 90}" height="{fh + 30}">
+      <animateTransform attributeName="transform" type="translate" values="0,0;-30,0;0,0" dur="14s" repeatCount="indefinite"/>
+    </image>
+    <image href="data:image/webp;base64,{scrim_b64}" x="{BLEED}" y="{BLEED}" width="{FRAME_W}" height="{fh}"/>
+    <circle cx="{ax}" cy="{ay}" r="250" fill="url(#prP)" filter="url(#wpP)"><animate attributeName="r" values="215;295;215" dur="4.6s" repeatCount="indefinite"/></circle>
+    <g opacity="0.72">
+      <circle cx="{ax}" cy="{ay}" r="218" fill="none" stroke="#f5d78e" stroke-width="1.6" stroke-dasharray="26 12 4 12"><animateTransform attributeName="transform" type="rotate" from="360 {ax} {ay}" to="0 {ax} {ay}" dur="26s" repeatCount="indefinite"/></circle>
+      <circle cx="{ax}" cy="{ay}" r="168" fill="none" stroke="#7dd3fc" stroke-width="1.3" stroke-dasharray="14 8"><animateTransform attributeName="transform" type="rotate" from="0 {ax} {ay}" to="360 {ax} {ay}" dur="18s" repeatCount="indefinite"/></circle>
     </g>
+    <circle cx="{ax}" cy="{ay}" r="60" fill="none" stroke="#7dd3fc" stroke-width="2.6" opacity="0" filter="url(#fgP)"><animate attributeName="r" values="60;380" dur="4.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.78;0.25;0" keyTimes="0;0.4;1" dur="4.2s" repeatCount="indefinite"/></circle>
+    <rect x="-320" y="{BLEED}" width="210" height="{fh}" fill="url(#shP)" transform="skewX(-24)"><animate attributeName="x" values="-360;{CW + 360};{CW + 360}" keyTimes="0;0.35;1" dur="6.4s" repeatCount="indefinite"/></rect>
   </g>
-  {frame}
+  <rect x="{BLEED}" y="{BLEED}" width="{FRAME_W}" height="{fh}" rx="18" fill="none" stroke="url(#bdrP)" stroke-width="2.8"/>
+  <rect x="{BLEED + 7}" y="{BLEED + 7}" width="{FRAME_W - 14}" height="{fh - 14}" rx="13" fill="none" stroke="#fff3c4" stroke-opacity="0.28" stroke-width="1"/>
+  <g filter="url(#rimP)"><animateTransform attributeName="transform" type="translate" values="0,0;0,-10;0,0" dur="4.6s" repeatCount="indefinite"/>
+    <image href="data:image/webp;base64,{char_b64}" x="{char_x}" y="{char_y}" width="{char_sz}" height="{char_sz}"/>
+  </g>
+  <image href="data:image/webp;base64,{ui_b64}" x="{BLEED}" y="{BLEED}" width="{FRAME_W}" height="{fh}"/>
+  <image href="data:image/png;base64,{logo_b64}" x="{BLEED + 482}" y="{BLEED + 14}" width="174" height="80" opacity="0.95"/>
+  <circle cx="{BLEED + 128}" cy="{BLEED + 180}" r="66" fill="none" stroke="#fff3c4" stroke-width="1.5" stroke-dasharray="18 10" opacity="0.78"><animateTransform attributeName="transform" type="rotate" from="0 {BLEED + 128} {BLEED + 180}" to="360 {BLEED + 128} {BLEED + 180}" dur="16s" repeatCount="indefinite"/></circle>
+  <g>{''.join(stars_fg)}</g>
 </svg>
 """
     OUT.write_text(svg, encoding="utf-8")
-    print(f"updated {OUT.relative_to(ROOT)} ({stats})")
+    print(f"updated {OUT.relative_to(ROOT)} ({CW}x{ch}, {OUT.stat().st_size / 1024:.0f} KB, {stats})")
 
 
 if __name__ == "__main__":
