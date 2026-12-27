@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Ultra-dynamic, funny, zero-resume kinetic SVG generator for meat-daemon-404.
+Honkai: Star Rail (崩坏：星穹铁道) inspired kinetic SVG generator for meat-daemon-404.
 Zero external dependencies (Python 3 stdlib only).
-Produces 5 wild animated SVG spectacles driven by live GitHub telemetry:
-  1. hero-warp.svg      — Hyperspace warp + Cyber Daemon laser-eye visor + lightning + glitch popups
-  2. commit-arcade.svg  — Space Invaders shooting real contribution bricks + flapping alien bugs + explosions
-  3. cyber-rocket.svg   — Turbo Cyber-Cat Daemon riding a rainbow waveform zapping CORS/NULL/NaN & passing lang planets
-  4. daemon-chaos.svg   — Real 3D projected rotating nested wireframe + hilarious overclocked terminal + DO NOT PRESS button
-  5. snake-portal.svg   — 14-segment neon serpent hunting commit orbs + bouncing color-changing DVD 404 logo
+Zero resume/bio text — pure Astral Express spectacle, gacha warp & Simulated Universe FX.
+
+Scenes:
+  1. hsr-express.svg  — Astral Express gliding along the golden Star Rail + astrolabe + starlight
+  2. hsr-warp.svg     — Live 5-Star Warp Jump sequence (Blue -> Violet -> Gold!) with rotating SSR drops
+  3. hsr-simu.svg     — Simulated Universe 52-week real contribution constellation & faceted star crystals
+  4. hsr-ult.svg      — Turn-Order Timeline + diagonal Acheron-style cosmic slash shattering BUG // 404
+  5. hsr-ticket.svg   — Holographic golden Astral Express Boarding Pass (愿此行，终抵群星)
 """
 
 from __future__ import annotations
@@ -55,23 +57,20 @@ query($login: String!) {
 }
 """
 
-LANG_SHORT = {
-    "TypeScript": "TS",
-    "JavaScript": "JS",
-    "Python": "PY",
-    "CSS": "CSS",
-    "HTML": "HTML",
-    "C#": "CS",
-    "C++": "CPP",
-    "Java": "JAVA",
-    "GDScript": "GD",
-    "PowerShell": "PS",
-    "Shell": "SH",
-    "Rust": "RS",
-    "Go": "GO",
-}
+FONT_SERIF = "'Georgia', 'Times New Roman', 'Palatino Linotype', 'Songti SC', serif"
+FONT_MONO = "ui-monospace, 'SFMono-Regular', 'Cascadia Code', Consolas, monospace"
+FONT_SANS = "'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
-NEON = ["#00f5ff", "#38bdf8", "#818cf8", "#a855f7", "#ec4899", "#ff2e63", "#facc15", "#22ff88"]
+# Signature HSR Palette
+OBSIDIAN = "#060916"
+NAVY = "#0c132d"
+GOLD = "#f5d78e"
+GOLD_DEEP = "#b88a2e"
+GOLD_BRIGHT = "#fff3c4"
+STAR_WHITE = "#eef4ff"
+SAPPHIRE = "#5ec8ff"
+VIOLET = "#a78bfa"
+CRIMSON = "#ff4d6d"
 
 
 def fetch_github_data() -> dict:
@@ -88,7 +87,7 @@ def fetch_github_data() -> dict:
             headers={
                 "Authorization": f"bearer {token}",
                 "Content-Type": "application/json",
-                "User-Agent": f"{LOGIN}-fx-bot",
+                "User-Agent": f"{LOGIN}-hsr-bot",
             },
             method="POST",
         )
@@ -132,936 +131,850 @@ def compute_stats(raw: dict) -> dict:
     }
 
 
-def _lightning_path(rng: random.Random, x1: float, y1: float, x2: float, y2: float, segs: int = 9, spread: float = 28) -> str:
-    pts = [(x1, y1)]
-    for i in range(1, segs):
-        t = i / segs
-        px = x1 + (x2 - x1) * t + rng.uniform(-spread, spread)
-        py = y1 + (y2 - y1) * t + rng.uniform(-spread * 0.45, spread * 0.45)
-        pts.append((px, py))
-    pts.append((x2, y2))
-    return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+def _star4(cx: float, cy: float, r: float, fill: str, opacity: float = 1.0, inner_ratio: float = 0.24) -> str:
+    """Signature Honkai: Star Rail 4-pointed diamond starburst."""
+    ir = r * inner_ratio
+    d = (
+        f"M{cx:.1f},{cy - r:.1f} "
+        f"Q{cx + ir * 0.4:.1f},{cy - ir * 0.4:.1f} {cx + r:.1f},{cy:.1f} "
+        f"Q{cx + ir * 0.4:.1f},{cy + ir * 0.4:.1f} {cx:.1f},{cy + r:.1f} "
+        f"Q{cx - ir * 0.4:.1f},{cy + ir * 0.4:.1f} {cx - r:.1f},{cy:.1f} "
+        f"Q{cx - ir * 0.4:.1f},{cy - ir * 0.4:.1f} {cx:.1f},{cy - r:.1f} Z"
+    )
+    return f'<path d="{d}" fill="{fill}" opacity="{opacity:.2f}"/>'
 
 
-# ---------------------------------------------------------------------------
-# SCENE 1: Hyperspace Warp + Cyber Mecha Daemon Visor + Lightning + Chaos Popups
-# ---------------------------------------------------------------------------
-def build_hero_warp_svg(stats: dict) -> str:
-    w, h = 1200, 440
-    cx, cy = w / 2, h / 2 - 8
-    rng = random.Random(40401)
-    title = stats["login"].upper()
+def _hsr_frame(w: int, h: int, pad: int = 12, notch: int = 18) -> str:
+    """Luxury HSR notched gold hairline double-border with corner 4-point stars."""
+    o = (
+        f"M{pad + notch},{pad} L{w - pad - notch},{pad} L{w - pad},{pad + notch} "
+        f"L{w - pad},{h - pad - notch} L{w - pad - notch},{h - pad} L{pad + notch},{h - pad} "
+        f"L{pad},{h - pad - notch} L{pad},{pad + notch} Z"
+    )
+    p2 = pad + 5
+    n2 = notch - 3
+    inn = (
+        f"M{p2 + n2},{p2} L{w - p2 - n2},{p2} L{w - p2},{p2 + n2} "
+        f"L{w - p2},{h - p2 - n2} L{w - p2 - n2},{h - p2} L{p2 + n2},{h - p2} "
+        f"L{p2},{h - p2 - n2} L{p2},{p2 + n2} Z"
+    )
+    return (
+        f'<path d="{o}" fill="none" stroke="{GOLD}" stroke-width="1.35" opacity="0.82"/>'
+        f'<path d="{inn}" fill="none" stroke="{GOLD}" stroke-width="0.6" opacity="0.34"/>'
+        f'{_star4(pad + 6, pad + 6, 7.5, GOLD_BRIGHT, 0.95)}'
+        f'{_star4(w - pad - 6, pad + 6, 7.5, GOLD_BRIGHT, 0.95)}'
+        f'{_star4(pad + 6, h - pad - 6, 7.5, GOLD_BRIGHT, 0.95)}'
+        f'{_star4(w - pad - 6, h - pad - 6, 7.5, GOLD_BRIGHT, 0.95)}'
+    )
 
-    # 60 high-speed radial hyperspace warp streaks shooting outward from center
-    warp_lines = []
-    for i in range(60):
-        ang = (i / 60) * 2 * math.pi + rng.uniform(-0.04, 0.04)
-        r0 = rng.uniform(18, 85)
-        r1 = r0 + rng.uniform(35, 110)
-        r2 = rng.uniform(520, 720)
-        dur = rng.uniform(0.85, 2.15)
-        beg = rng.uniform(0, 2.2)
-        col = rng.choice(["#00f5ff", "#ffffff", "#a855f7", "#ff2e63", "#38bdf8", "#facc15"])
-        sw = rng.uniform(1.0, 3.0)
-        x0, y0 = cx + math.cos(ang) * r0, cy + math.sin(ang) * r0
-        x1, y1 = cx + math.cos(ang) * r1, cy + math.sin(ang) * r1
-        dx, dy = math.cos(ang) * r2, math.sin(ang) * r2
-        warp_lines.append(
-            f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="{col}" stroke-width="{sw:.1f}" stroke-linecap="round">'
-            f'<animateTransform attributeName="transform" type="translate" values="0,0;{dx:.1f},{dy:.1f}" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0;0.95;1;0" keyTimes="0;0.2;0.8;1" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
-            "</line>"
+
+def _twinkle_field(rng: random.Random, w: int, h: int, n_dots: int = 90, n_stars4: int = 12) -> str:
+    out = []
+    for _ in range(n_dots):
+        x = rng.uniform(18, w - 18)
+        y = rng.uniform(16, h - 16)
+        r = rng.uniform(0.55, 1.8)
+        col = rng.choice([STAR_WHITE, GOLD_BRIGHT, "#b8dcff", VIOLET])
+        lo = rng.uniform(0.12, 0.35)
+        hi = rng.uniform(0.7, 1.0)
+        dur = rng.uniform(2.4, 5.8)
+        beg = rng.uniform(0, 5.0)
+        out.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.2f}" fill="{col}" opacity="{lo:.2f}">'
+            f'<animate attributeName="opacity" values="{lo:.2f};{hi:.2f};{lo:.2f}" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
+            "</circle>"
         )
-
-    # Lightning bolts flashing dramatically
-    bolts = []
-    for idx, (lx1, ly1, lx2, ly2, col, kt, dur) in enumerate([
-        (140, 0, 310, 240, "#00f5ff", "0;0.18;0.20;0.22;0.24;0.27;1", 4.1),
-        (1060, 0, 880, 280, "#ff2e63", "0;0.54;0.56;0.58;0.60;0.63;1", 4.7),
-        (600, 0, 480, 175, "#facc15", "0;0.78;0.80;0.82;0.85;1", 5.5),
-    ]):
-        d = _lightning_path(rng, lx1, ly1, lx2, ly2, segs=10, spread=36)
-        bolts.append(
-            f'<g opacity="0">'
-            f'<path d="{d}" fill="none" stroke="{col}" stroke-width="6" filter="url(#bigGlow)"/>'
-            f'<path d="{d}" fill="none" stroke="#ffffff" stroke-width="2.2"/>'
-            f'<animate attributeName="opacity" values="0;0;1;0.15;1;0;0" keyTimes="{kt}" dur="{dur}s" repeatCount="indefinite"/>'
+    for _ in range(n_stars4):
+        x = rng.uniform(36, w - 36)
+        y = rng.uniform(30, h - 30)
+        r = rng.uniform(4.5, 11.5)
+        col = rng.choice([GOLD_BRIGHT, STAR_WHITE, SAPPHIRE])
+        dur = rng.uniform(3.0, 6.0)
+        beg = rng.uniform(0, 4.5)
+        out.append(
+            f'<g opacity="0.25">'
+            f'{_star4(x, y, r, col, 1.0, 0.16)}'
+            f'<animate attributeName="opacity" values="0.18;0.95;0.18" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
             "</g>"
         )
+    return "".join(out)
 
-    # Funny floating tilted glitch popups
-    popups = [
-        (68, 62, -6, "#ff2e63", "HTTP 404", "SLEEP NOT FOUND", 0.0),
-        (924, 58, 5, "#00f5ff", "GIT PUSH", "--FORCE YOLO", 1.1),
-        (60, 186, 4, "#facc15", "BUG.EXE", "IS NOW A FEATURE", 2.0),
-        (928, 182, -5, "#22ff88", "CTRL + Z", "FAILED SUCCESSFULLY", 0.7),
-    ]
-    popup_svg = []
-    for px, py, rot, col, k, v, beg in popups:
-        popup_svg.append(
-            f'<g transform="translate({px},{py}) rotate({rot})">'
+
+# ---------------------------------------------------------------------------
+# SCENE 1: Astral Express Breaking Through the Golden Star Rail
+# ---------------------------------------------------------------------------
+def build_hsr_express_svg(stats: dict) -> str:
+    w, h = 1200, 460
+    cx, cy = w / 2, h / 2
+    rng = random.Random(202604)
+    title = stats["login"].upper()
+
+    # Astrolabe tick marks
+    ticks = []
+    for deg in range(0, 360, 5):
+        rad = math.radians(deg)
+        r1 = 156 if deg % 30 == 0 else (162 if deg % 10 == 0 else 166)
+        r2 = 172
+        x1, y1 = cx + math.cos(rad) * r1, cy + math.sin(rad) * r1
+        x2, y2 = cx + math.cos(rad) * r2, cy + math.sin(rad) * r2
+        sw = "1.4" if deg % 30 == 0 else "0.7"
+        op = "0.85" if deg % 30 == 0 else "0.35"
+        ticks.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{GOLD}" stroke-width="{sw}" opacity="{op}"/>')
+
+    # Star Rail golden orbital track path sweeping majestically across the entire banner
+    rail_d = "M-160,368 C220,335 430,270 610,192 C790,114 980,82 1380,62"
+    rail_parallel_d = "M-160,378 C224,344 434,279 614,201 C794,123 984,91 1380,71"
+
+    # Express train cars gliding smoothly along the Star Rail curve!
+    cars = []
+    # Locomotive (i=0) + 4 passenger carriages
+    for i in range(5):
+        lag = 3.8 + i * 0.42
+        cw = 62 if i == 0 else 52
+        ch = 16 if i == 0 else 14
+        if i == 0:
+            body = (
+                f'<polygon points="{-cw / 2:.1f},{-ch / 2:.1f} {cw / 2 - 12:.1f},{-ch / 2:.1f} {cw / 2 + 8:.1f},2 {cw / 2 - 4:.1f},{ch / 2:.1f} {-cw / 2:.1f},{ch / 2:.1f}" fill="#17203d" stroke="{GOLD}" stroke-width="1.6"/>'
+                f'<rect x="{-cw / 2 + 6:.1f}" y="-2" width="32" height="3.2" fill="{GOLD_BRIGHT}" opacity="0.9"/>'
+                # Golden headlight beam cone piercing ahead!
+                f'<polygon points="{cw / 2 + 6:.1f},0 {cw / 2 + 128:.1f},-24 {cw / 2 + 128:.1f},24" fill="url(#headBeam)" opacity="0.72"/>'
+                f'<circle cx="{cw / 2 + 6:.1f}" cy="1" r="4" fill="#ffffff" filter="url(#goldGlow)"/>'
+            )
+        else:
+            body = (
+                f'<rect x="{-cw / 2:.1f}" y="{-ch / 2:.1f}" width="{cw}" height="{ch}" rx="3" fill="#e8edf8" stroke="{GOLD}" stroke-width="1.3"/>'
+                f'<rect x="{-cw / 2 + 2:.1f}" y="-1.5" width="{cw - 4}" height="3" fill="{GOLD_DEEP}"/>'
+                f'<line x1="{-cw / 2 + 7:.1f}" y1="-4" x2="{cw / 2 - 7:.1f}" y2="-4" stroke="{NAVY}" stroke-width="2" stroke-dasharray="6 4"/>'
+                f'<line x1="{-cw / 2 + 7:.1f}" y1="4" x2="{cw / 2 - 7:.1f}" y2="4" stroke="{SAPPHIRE}" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.85"/>'
+            )
+        cars.append(
             f'<g>'
-            f'<animateTransform attributeName="transform" type="translate" values="0,0;0,-8;0,0;0,5;0,0" dur="4.2s" begin="-{beg}s" repeatCount="indefinite"/>'
-            f'<rect width="206" height="46" rx="6" fill="#09081a" fill-opacity="0.92" stroke="{col}" stroke-width="1.8"/>'
-            f'<rect width="206" height="14" rx="4" fill="{col}" opacity="0.24"/>'
-            f'<text x="10" y="11" fill="{col}" font-family="ui-monospace,Consolas,monospace" font-size="9" font-weight="900" letter-spacing="1.5">{k}</text>'
-            f'<circle cx="192" cy="7" r="3" fill="{col}"/>'
-            f'<text x="10" y="34" fill="#f8fafc" font-family="ui-monospace,Consolas,monospace" font-size="12.5" font-weight="800" letter-spacing="0.8">{v}</text>'
-            f"</g></g>"
+            f'<animateMotion dur="9.6s" begin="-{lag:.2f}s" rotate="auto" repeatCount="indefinite">'
+            f'<mpath href="#starRailPath"/>'
+            f"</animateMotion>"
+            f'{body}'
+            f"</g>"
         )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="MEAT-DAEMON-404 Hyperspace Daemon">
+    # Golden rail trail sparkles gliding behind the express
+    sparks = []
+    for k in range(12):
+        lag = 5.9 + k * 0.24
+        r = 1.6 + (k % 3) * 0.9
+        col = GOLD_BRIGHT if k % 2 == 0 else SAPPHIRE
+        sparks.append(
+            f'<circle r="{r:.1f}" fill="{col}" opacity="0.85" filter="url(#softStar)">'
+            f'<animateMotion dur="9.6s" begin="-{lag:.2f}s" repeatCount="indefinite"><mpath href="#starRailPath"/></animateMotion>'
+            f'<animate attributeName="opacity" values="0.95;0.15;0.95" dur="1.4s" begin="-{k * 0.2:.2f}s" repeatCount="indefinite"/>'
+            "</circle>"
+        )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Astral Express Star Rail">
   <defs>
-    <clipPath id="hwClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
-    <radialGradient id="hwBg" cx="50%" cy="48%" r="72%">
-      <stop offset="0%" stop-color="#2b0648"/>
-      <stop offset="38%" stop-color="#0b0620"/>
-      <stop offset="100%" stop-color="#020309"/>
-    </radialGradient>
-    <radialGradient id="coreBurst" cx="50%" cy="48%" r="42%">
-      <stop offset="0%" stop-color="#ff2e63" stop-opacity="0.46"/>
-      <stop offset="45%" stop-color="#7e22ce" stop-opacity="0.26"/>
+    <clipPath id="exClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
+    <linearGradient id="exBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050814"/>
+      <stop offset="48%" stop-color="#0d1533"/>
+      <stop offset="100%" stop-color="#191130"/>
+    </linearGradient>
+    <radialGradient id="nebulaGold" cx="50%" cy="48%" r="44%">
+      <stop offset="0%" stop-color="{GOLD}" stop-opacity="0.24"/>
+      <stop offset="50%" stop-color="#4338ca" stop-opacity="0.16"/>
       <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="armorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1e1b4b"/>
-      <stop offset="100%" stop-color="#090717"/>
+    <radialGradient id="nebulaBlue" cx="18%" cy="76%" r="46%">
+      <stop offset="0%" stop-color="{SAPPHIRE}" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="{SAPPHIRE}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldTitle" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{GOLD_DEEP}"/>
+      <stop offset="28%" stop-color="{GOLD_BRIGHT}"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="72%" stop-color="{GOLD}"/>
+      <stop offset="100%" stop-color="{GOLD_DEEP}"/>
     </linearGradient>
-    <linearGradient id="titleNeon" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#00f5ff"/>
-      <stop offset="32%" stop-color="#ffffff"/>
-      <stop offset="68%" stop-color="#ff2e63"/>
-      <stop offset="100%" stop-color="#facc15"/>
+    <linearGradient id="railGlow" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{SAPPHIRE}" stop-opacity="0.2"/>
+      <stop offset="38%" stop-color="{GOLD}" stop-opacity="0.95"/>
+      <stop offset="68%" stop-color="{GOLD_BRIGHT}" stop-opacity="1"/>
+      <stop offset="100%" stop-color="{SAPPHIRE}" stop-opacity="0.35"/>
     </linearGradient>
-    <linearGradient id="laserEyeL" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ff2e63" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#ff2e63" stop-opacity="0"/>
+    <linearGradient id="headBeam" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="{GOLD_BRIGHT}" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="{GOLD_BRIGHT}" stop-opacity="0"/>
     </linearGradient>
-    <filter id="bigGlow" x="-40%" y="-60%" width="180%" height="220%">
-      <feGaussianBlur stdDeviation="8" result="b1"/>
-      <feGaussianBlur stdDeviation="16" result="b2"/>
-      <feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <linearGradient id="foilSweep" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="{GOLD_BRIGHT}" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="goldGlow" x="-40%" y="-60%" width="180%" height="220%">
+      <feGaussianBlur stdDeviation="5.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="eyeGlow" x="-80%" y="-80%" width="260%" height="260%">
+    <filter id="softStar" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="titleClipEx">
+      <rect x="120" y="160" width="960" height="120"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#exClip)">
+    <rect width="{w}" height="{h}" fill="url(#exBg)"/>
+    <rect width="{w}" height="{h}" fill="url(#nebulaGold)">
+      <animate attributeName="opacity" values="0.72;1;0.72" dur="6s" repeatCount="indefinite"/>
+    </rect>
+    <rect width="{w}" height="{h}" fill="url(#nebulaBlue)"/>
+
+    <!-- Celestial twinkling starfield -->
+    {_twinkle_field(rng, w, h, 96, 14)}
+
+    <!-- Giant slowly rotating golden astrolabe / armillary sphere -->
+    <g opacity="0.62">
+      <circle cx="{cx}" cy="{cy}" r="172" fill="none" stroke="{GOLD}" stroke-width="0.9" opacity="0.45"/>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" dur="64s" repeatCount="indefinite"/>
+        {''.join(ticks)}
+      </g>
+      <ellipse cx="{cx}" cy="{cy}" rx="280" ry="74" fill="none" stroke="{GOLD}" stroke-width="1" stroke-dasharray="14 8" opacity="0.48" transform="rotate(-14 {cx} {cy})"/>
+      <ellipse cx="{cx}" cy="{cy}" rx="240" ry="94" fill="none" stroke="{SAPPHIRE}" stroke-width="0.9" stroke-dasharray="4 10" opacity="0.42" transform="rotate(18 {cx} {cy})"/>
+      <circle cx="{cx}" cy="{cy}" r="134" fill="none" stroke="{GOLD_BRIGHT}" stroke-width="0.8" stroke-dasharray="38 14 4 14" opacity="0.5">
+        <animateTransform attributeName="transform" type="rotate" from="360 {cx} {cy}" to="0 {cx} {cy}" dur="42s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Diagonal Golden Star Rail sweeping across the galaxy -->
+    <path id="starRailPath" d="{rail_d}" fill="none" stroke="url(#railGlow)" stroke-width="3.2" filter="url(#goldGlow)"/>
+    <path d="{rail_parallel_d}" fill="none" stroke="{SAPPHIRE}" stroke-width="1.2" opacity="0.55" stroke-dasharray="18 10"/>
+
+    <!-- Astral Express Train & starlight trail gliding continuously! -->
+    <g>{''.join(sparks)}</g>
+    <g>{''.join(cars)}</g>
+
+    <!-- Top luxury HSR eyebrow -->
+    <line x1="270" y1="74" x2="462" y2="74" stroke="{GOLD}" stroke-width="0.9" opacity="0.65"/>
+    <text x="{cx}" y="78" text-anchor="middle" fill="{GOLD_BRIGHT}" font-family="{FONT_MONO}" font-size="11.5" font-weight="700" letter-spacing="4.2">ASTRAL EXPRESS</text>
+    <line x1="738" y1="74" x2="930" y2="74" stroke="{GOLD}" stroke-width="0.9" opacity="0.65"/>
+
+    <!-- Signature center 4-point star emblem above title -->
+    <g filter="url(#goldGlow)">
+      {_star4(cx, 128, 22, GOLD_BRIGHT, 0.96, 0.22)}
+      {_star4(cx, 128, 12, "#ffffff", 1.0, 0.26)}
+    </g>
+
+    <!-- Main Champagne-Gold Title with Foil Sheen -->
+    <rect x="132" y="182" width="936" height="92" rx="4" fill="#060918" fill-opacity="0.66"/>
+    <line x1="170" y1="182" x2="1030" y2="182" stroke="{GOLD}" stroke-width="1" opacity="0.6"/>
+    <line x1="170" y1="274" x2="1030" y2="274" stroke="{GOLD}" stroke-width="1" opacity="0.6"/>
+    <g clip-path="url(#titleClipEx)">
+      <text x="{cx}" y="248" text-anchor="middle" fill="url(#goldTitle)" filter="url(#goldGlow)"
+            font-family="{FONT_SERIF}" font-size="68" font-weight="700" letter-spacing="6">
+        {title}
+      </text>
+      <rect x="-260" y="176" width="160" height="110" fill="url(#foilSweep)" transform="skewX(-24)">
+        <animate attributeName="x" values="-260;1420;1420" keyTimes="0;0.42;1" dur="5.2s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <!-- Minimal poetic Star Rail subtitle (ZERO resume) -->
+    <text x="{cx}" y="316" text-anchor="middle" fill="{STAR_WHITE}" font-family="{FONT_SANS}" font-size="14" font-weight="500" letter-spacing="5" opacity="0.88">
+      愿此行，终抵群星  ·  PATH OF THE 404
+    </text>
+    <text x="{cx}" y="346" text-anchor="middle" fill="{GOLD}" font-family="{FONT_MONO}" font-size="11" letter-spacing="3" opacity="0.72">
+      NEXT STOP // UNKNOWN GALAXY  ·  SIGNAL // {stats['public_repos']} NODES
+    </text>
+
+    <!-- Bottom subtle HSR diamond pips -->
+    <g transform="translate({cx}, 414)">
+      <line x1="-150" y1="0" x2="-18" y2="0" stroke="{GOLD}" stroke-width="0.8" opacity="0.5"/>
+      {_star4(0, 0, 8, GOLD_BRIGHT, 0.9, 0.25)}
+      <line x1="18" y1="0" x2="150" y2="0" stroke="{GOLD}" stroke-width="0.8" opacity="0.5"/>
+    </g>
+
+    {_hsr_frame(w, h, 14, 22)}
+  </g>
+</svg>
+"""
+
+
+# ---------------------------------------------------------------------------
+# SCENE 2: Live 5-Star Gacha Warp Jump (星穹跃迁 · 十连出金!)
+# ---------------------------------------------------------------------------
+def build_hsr_warp_svg() -> str:
+    w, h = 1200, 380
+    rng = random.Random(202605)
+
+    # Radiant spinning sunburst rays on the right 5-star reveal stage
+    rays = []
+    rx, ry = 875, 190
+    for i in range(18):
+        ang = i * 20
+        rad1 = math.radians(ang - 4)
+        rad2 = math.radians(ang + 4)
+        r_len = 220 if i % 2 == 0 else 150
+        p1 = (rx + math.cos(rad1) * r_len, ry + math.sin(rad1) * r_len)
+        p2 = (rx + math.cos(rad2) * r_len, ry + math.sin(rad2) * r_len)
+        rays.append(f'<polygon points="{rx},{ry} {p1[0]:.1f},{p1[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}" fill="{GOLD}" opacity="{0.14 if i % 2 == 0 else 0.08}"/>')
+
+    # Five shining golden stars row
+    five_stars = "".join(_star4(795 + i * 40, 272, 13, GOLD_BRIGHT, 1.0, 0.30) for i in range(5))
+
+    # 3 rotating hilarious 5-star SSR drops cycling seamlessly every 9 seconds!
+    drops = [
+        ("BUG-FREE CODE", "LIMITED · PROBABILITY 0.0001%", "ERUDITION · E6S5", 0),
+        ("8 HOURS OF SLEEP", "MYTHICAL · 404 NOT FOUND", "HARMONY · LOST 50/50", 1),
+        ("DEPLOY ON FRIDAY", "DESTRUCTION · ZERO BACKUP", "PATH OF YOLO · MAX", 2),
+    ]
+    drop_svg = []
+    for name, sub1, sub2, idx in drops:
+        # Each card visible for 1/3 of the 10.5s cycle
+        s = idx / 3.0
+        m1 = s + 0.05
+        m2 = s + 0.28
+        e = s + 0.33
+        kt = f"0;{s:.3f};{m1:.3f};{m2:.3f};{e:.3f};1" if idx > 0 else f"0;{m1:.3f};{m2:.3f};{e:.3f};1"
+        vals = "0;0;1;1;0;0" if idx > 0 else "1;1;0;0;0"
+        drop_svg.append(
+            f'<g opacity="0">'
+            f'<animate attributeName="opacity" values="{vals}" keyTimes="{kt}" dur="10.5s" repeatCount="indefinite"/>'
+            f'<text x="{rx}" y="138" text-anchor="middle" fill="{GOLD_BRIGHT}" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="3">WARP RESULT // SSR</text>'
+            f'<text x="{rx}" y="198" text-anchor="middle" fill="url(#ssrGold)" font-family="{FONT_SERIF}" font-size="38" font-weight="700" letter-spacing="2" filter="url(#wGoldGlow)">{name}</text>'
+            f'<line x1="720" y1="218" x2="1030" y2="218" stroke="{GOLD}" stroke-width="1" opacity="0.72"/>'
+            f'<text x="{rx}" y="242" text-anchor="middle" fill="{STAR_WHITE}" font-family="{FONT_MONO}" font-size="12" letter-spacing="2">{sub1}</text>'
+            f'<text x="{rx}" y="308" text-anchor="middle" fill="{SAPPHIRE}" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="2.4">{sub2}</text>'
+            f"</g>"
+        )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Star Rail 5-Star Warp Jump">
+  <defs>
+    <clipPath id="wpClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
+    <linearGradient id="wpBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050816"/>
+      <stop offset="52%" stop-color="#111033"/>
+      <stop offset="100%" stop-color="#241918"/>
+    </linearGradient>
+    <radialGradient id="goldBurst" cx="73%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="{GOLD_BRIGHT}" stop-opacity="0.45"/>
+      <stop offset="45%" stop-color="{GOLD}" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="passGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff6d1"/>
+      <stop offset="35%" stop-color="{GOLD}"/>
+      <stop offset="70%" stop-color="#b47b21"/>
+      <stop offset="100%" stop-color="{GOLD_BRIGHT}"/>
+    </linearGradient>
+    <linearGradient id="ssrGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="{GOLD_BRIGHT}"/>
+      <stop offset="100%" stop-color="#d49b35"/>
+    </linearGradient>
+    <linearGradient id="cometTail" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="55%" stop-color="{GOLD}" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+    </linearGradient>
+    <filter id="wGoldGlow" x="-40%" y="-60%" width="180%" height="220%">
       <feGaussianBlur stdDeviation="6" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <pattern id="crtLines" width="4" height="4" patternUnits="userSpaceOnUse">
-      <rect width="4" height="1" fill="#ffffff" opacity="0.045"/>
-    </pattern>
   </defs>
 
-  <g clip-path="url(#hwClip)">
-    <g>
-      <!-- Subtle periodic screen shake during lightning strike! -->
-      <animateTransform attributeName="transform" type="translate"
-        values="0,0;0,0;-5,3;5,-4;-3,2;0,0;0,0;4,3;-4,-2;0,0"
-        keyTimes="0;0.18;0.195;0.21;0.225;0.24;0.54;0.56;0.58;1"
-        dur="4.1s" repeatCount="indefinite"/>
+  <g clip-path="url(#wpClip)">
+    <rect width="{w}" height="{h}" fill="url(#wpBg)"/>
+    <rect width="{w}" height="{h}" fill="url(#goldBurst)">
+      <animate attributeName="opacity" values="0.65;1;0.65" dur="3.5s" repeatCount="indefinite"/>
+    </rect>
+    {_twinkle_field(rng, w, h, 80, 10)}
 
-      <rect width="{w}" height="{h}" fill="url(#hwBg)"/>
-      <rect width="{w}" height="{h}" fill="url(#coreBurst)">
-        <animate attributeName="opacity" values="0.7;1;0.75;1;0.7" dur="2.8s" repeatCount="indefinite"/>
-      </rect>
+    <!-- Header bar -->
+    <text x="48" y="46" fill="{GOLD_BRIGHT}" font-family="{FONT_SANS}" font-size="15" font-weight="700" letter-spacing="3">星穹跃迁  //  EVENT WARP</text>
+    <text x="{w - 48}" y="46" text-anchor="end" fill="{GOLD}" font-family="{FONT_MONO}" font-size="12" font-weight="700" letter-spacing="2">PITY 89/90  ·  RATE UP: GUARANTEED</text>
 
-      <!-- Hyperspace star warp tunnel -->
-      <g>{''.join(warp_lines)}</g>
-
-      <!-- Giant shockwave rings exploding from the daemon core -->
-      <circle cx="{cx}" cy="{cy}" r="40" fill="none" stroke="#00f5ff" stroke-width="2.5">
-        <animate attributeName="r" values="30;520" dur="3.0s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" values="0.85;0" dur="3.0s" repeatCount="indefinite"/>
-      </circle>
-      <circle cx="{cx}" cy="{cy}" r="40" fill="none" stroke="#ff2e63" stroke-width="2.5">
-        <animate attributeName="r" values="30;520" dur="3.0s" begin="-1.5s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" values="0.85;0" dur="3.0s" begin="-1.5s" repeatCount="indefinite"/>
-      </circle>
-
-      <!-- Giant Cyber Mecha Daemon Visor & Horns (positioned high so laser eyes blaze ABOVE title!) -->
+    <!-- LEFT: Rotating Iconic Star Rail Special Pass (星轨专票) -->
+    <g transform="translate(178, 194) rotate(-9)">
       <g>
-        <animateTransform attributeName="transform" type="translate"
-          values="{cx},{cy - 54};{cx},{cy - 42};{cx},{cy - 54}" dur="3.6s" repeatCount="indefinite"/>
-        <!-- Horns -->
-        <polygon points="-132,-56 -228,-168 -164,-120 -78,-90" fill="url(#armorGrad)" stroke="#ff2e63" stroke-width="2.6"/>
-        <polygon points="132,-56 228,-168 164,-120 78,-90" fill="url(#armorGrad)" stroke="#00f5ff" stroke-width="2.6"/>
-        <!-- Crown plate -->
-        <polygon points="0,-130 144,-74 166,46 84,124 0,144 -84,124 -166,46 -144,-74" fill="url(#armorGrad)" stroke="#a855f7" stroke-width="2.8"/>
-        <polygon points="0,-112 118,-64 136,36 68,104 0,120 -68,104 -136,36 -118,-64" fill="#070514" stroke="#00f5ff" stroke-opacity="0.45" stroke-width="1.2"/>
-        <!-- Sweeping forehead crest -->
-        <polygon points="0,-102 22,-54 0,-38 -22,-54" fill="#ff2e63" filter="url(#eyeGlow)"/>
-        <!-- Angular Blazing Laser Eyes (100% unobstructed!) -->
-        <g filter="url(#eyeGlow)">
-          <polygon points="-110,-16 -22,-4 -36,20 -98,14" fill="#ff2e63">
-            <animate attributeName="fill" values="#ff2e63;#ffffff;#00f5ff;#ff2e63" dur="3.2s" repeatCount="indefinite"/>
-          </polygon>
-          <polygon points="110,-16 22,-4 36,20 98,14" fill="#00f5ff">
-            <animate attributeName="fill" values="#00f5ff;#ffffff;#ff2e63;#00f5ff" dur="3.2s" repeatCount="indefinite"/>
-          </polygon>
-          <!-- Sweeping laser vision cones! -->
-          <polygon points="-70,8 -450,210 -290,250 -44,14" fill="url(#laserEyeL)" opacity="0.48">
-            <animate attributeName="opacity" values="0.15;0.78;0.2;0.88;0.15" dur="2.9s" repeatCount="indefinite"/>
-          </polygon>
-          <polygon points="70,8 450,210 290,250 44,14" fill="url(#laserEyeL)" opacity="0.48">
-            <animate attributeName="opacity" values="0.88;0.2;0.78;0.15;0.88" dur="2.9s" repeatCount="indefinite"/>
-          </polygon>
-        </g>
-        <!-- Glowing Daemon Jaw Grille -->
-        <g stroke="#00f5ff" stroke-width="3.2" stroke-linecap="round" opacity="0.85">
-          <line x1="-54" y1="68" x2="54" y2="68"/>
-          <line x1="-42" y1="84" x2="42" y2="84" stroke="#ff2e63"/>
-          <line x1="-28" y1="100" x2="28" y2="100" stroke="#facc15"/>
+        <animateTransform attributeName="transform" type="translate" values="0,-8;0,8;0,-8" dur="3.8s" repeatCount="indefinite"/>
+        <rect x="-102" y="-56" width="204" height="112" rx="10" fill="url(#passGrad)" stroke="#fff8dc" stroke-width="1.8" filter="url(#wGoldGlow)"/>
+        <rect x="-92" y="-46" width="184" height="92" rx="6" fill="#0d1430" stroke="{GOLD_BRIGHT}" stroke-width="1"/>
+        {_star4(-42, 0, 28, GOLD_BRIGHT, 0.95, 0.22)}
+        {_star4(-42, 0, 14, "#ffffff", 1.0, 0.28)}
+        <text x="34" y="-12" text-anchor="middle" fill="{GOLD_BRIGHT}" font-family="{FONT_SERIF}" font-size="16" font-weight="700" letter-spacing="2">SPECIAL</text>
+        <text x="34" y="10" text-anchor="middle" fill="{STAR_WHITE}" font-family="{FONT_SERIF}" font-size="18" font-weight="700" letter-spacing="3">PASS</text>
+        <line x1="-2" y1="22" x2="72" y2="22" stroke="{GOLD}" stroke-width="0.9" opacity="0.7"/>
+        <text x="34" y="36" text-anchor="middle" fill="{SAPPHIRE}" font-family="{FONT_MONO}" font-size="9" font-weight="700" letter-spacing="1.6">NO. 000404</text>
+      </g>
+    </g>
+
+    <!-- CENTER: The Iconic Color-Shifting Gacha Comet Streak (Blue -> Violet -> GOLD!) -->
+    <g>
+      <path d="M292,222 Q455,168 628,188" fill="none" stroke="{GOLD}" stroke-width="1.1" stroke-dasharray="6 8" opacity="0.35"/>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="348,208;635,186;635,186" keyTimes="0;0.34;1" dur="3.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.04;0.34;0.42;1" dur="3.5s" repeatCount="indefinite"/>
+        <rect x="-64" y="-4" width="64" height="8" rx="4" fill="url(#cometTail)">
+          <animate attributeName="fill" values="{SAPPHIRE};{VIOLET};{GOLD_BRIGHT};{GOLD_BRIGHT}" keyTimes="0;0.35;0.65;1" dur="3.5s" repeatCount="indefinite"/>
+        </rect>
+        <g filter="url(#wGoldGlow)">
+          <circle r="14" fill="{GOLD_BRIGHT}">
+            <animate attributeName="fill" values="{SAPPHIRE};{VIOLET};{GOLD_BRIGHT};{GOLD_BRIGHT}" keyTimes="0;0.35;0.65;1" dur="3.5s" repeatCount="indefinite"/>
+          </circle>
+          {_star4(0, 0, 24, "#ffffff", 0.95, 0.22)}
         </g>
       </g>
-
-      <!-- Lightning flashes -->
-      {''.join(bolts)}
-
-      <!-- Explosive Title Plate placed cleanly below laser eyes! -->
-      <rect x="130" y="256" width="940" height="90" rx="10" fill="#03020a" fill-opacity="0.78" stroke="url(#titleNeon)" stroke-width="1.8"/>
-      <text x="{cx}" y="322" text-anchor="middle" font-family="ui-monospace,'Cascadia Code',Consolas,monospace" font-size="76" font-weight="900" letter-spacing="5" fill="#00f5ff" opacity="0">
-        {title}
-        <animate attributeName="opacity" values="0;0;0.9;0;0.85;0;0" keyTimes="0;0.24;0.26;0.29;0.71;0.74;1" dur="3.1s" repeatCount="indefinite"/>
-        <animateTransform attributeName="transform" type="translate" values="0,0;-14,4;8,-3;-6,0;0,0" keyTimes="0;0.25;0.27;0.72;1" dur="3.1s" repeatCount="indefinite"/>
-      </text>
-      <text x="{cx}" y="322" text-anchor="middle" font-family="ui-monospace,'Cascadia Code',Consolas,monospace" font-size="76" font-weight="900" letter-spacing="5" fill="#ff2e63" opacity="0">
-        {title}
-        <animate attributeName="opacity" values="0;0;0.9;0;0.85;0;0" keyTimes="0;0.24;0.26;0.29;0.71;0.74;1" dur="3.1s" repeatCount="indefinite"/>
-        <animateTransform attributeName="transform" type="translate" values="0,0;14,-4;-10,3;6,0;0,0" keyTimes="0;0.25;0.27;0.72;1" dur="3.1s" repeatCount="indefinite"/>
-      </text>
-      <text x="{cx}" y="322" text-anchor="middle" font-family="ui-monospace,'Cascadia Code',Consolas,monospace" font-size="76" font-weight="900" letter-spacing="5" fill="url(#titleNeon)" filter="url(#bigGlow)">
-        {title}
-      </text>
-
-      <!-- Floating Funny Error Popups -->
-      {''.join(popup_svg)}
-
-      <!-- Bottom Caution Hazard Marquee -->
-      <rect x="0" y="{h - 28}" width="{w}" height="28" fill="#11041c" opacity="0.92"/>
-      <text x="{cx}" y="{h - 9}" text-anchor="middle" fill="#facc15" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="900" letter-spacing="3.2">
-        WARNING: CAFFEINE LEVEL CRITICAL  //  REALITY.EXE NOT FOUND  //  PRESS F5 FOR CHAOS
-        <animate attributeName="opacity" values="0.7;1;0.4;1;0.7" dur="1.8s" repeatCount="indefinite"/>
-      </text>
-
-      <rect width="{w}" height="{h}" fill="url(#crtLines)"/>
+      <!-- Impact flash ring turning GOLD at x=635, y=186 -->
+      <circle cx="635" cy="186" r="10" fill="none" stroke="{GOLD_BRIGHT}" stroke-width="3" opacity="0">
+        <animate attributeName="r" values="8;14;115;115" keyTimes="0;0.33;0.54;1" dur="3.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0;0.95;0;0" keyTimes="0;0.32;0.36;0.58;1" dur="3.5s" repeatCount="indefinite"/>
+      </circle>
     </g>
+
+    <!-- RIGHT: Radiant 5-Star SSR Splash Reveal Stage -->
+    <g>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0 {rx} {ry}" to="360 {rx} {ry}" dur="32s" repeatCount="indefinite"/>
+        {''.join(rays)}
+      </g>
+      <!-- Decorative golden reveal diamonds -->
+      <rect x="650" y="76" width="450" height="248" rx="14" fill="#070a1b" fill-opacity="0.68" stroke="{GOLD}" stroke-width="1.4" stroke-opacity="0.72"/>
+      <rect x="658" y="84" width="434" height="232" rx="10" fill="none" stroke="{GOLD_BRIGHT}" stroke-width="0.6" stroke-opacity="0.38"/>
+
+      <!-- 5 glowing golden stars -->
+      <g filter="url(#wGoldGlow)">{five_stars}</g>
+
+      <!-- Rotating hilarious SSR drop titles -->
+      {''.join(drop_svg)}
+    </g>
+
+    <text x="{w // 2}" y="{h - 24}" text-anchor="middle" fill="{GOLD}" font-family="{FONT_MONO}" font-size="11" letter-spacing="3" opacity="0.78">
+      BLUE -&gt; VIOLET -&gt; GOLDEN LIGHT  ·  THIS TIME IT'S DEFINITELY NOT YANQING
+    </text>
+
+    {_hsr_frame(w, h, 14, 20)}
   </g>
-  <rect x="1.5" y="1.5" width="{w - 3}" height="{h - 3}" rx="18" fill="none" stroke="url(#titleNeon)" stroke-width="2.4"/>
 </svg>
 """
 
 
 # ---------------------------------------------------------------------------
-# SCENE 2: Live Space-Invaders Arcade Battle on REAL 52-Week Contribution Grid!
+# SCENE 3: Simulated Universe — Real 52-Week Contributions as Star Constellation
 # ---------------------------------------------------------------------------
-def _alien_svg(col: str, kind: int) -> str:
-    """Cute 8x6 retro pixel alien sprite centered at (0,0)."""
-    if kind % 2 == 0:
-        # Classic crab invader
-        pts = [
-            (-8, -6), (4, -6),
-            (-12, -2), (-8, -2), (-4, -2), (0, -2), (4, -2), (8, -2),
-            (-12, 2), (-4, 2), (0, 2), (8, 2),
-            (-12, 6), (-8, 6), (-4, 6), (0, 6), (4, 6), (8, 6),
-        ]
-    else:
-        # Squid bug
-        pts = [
-            (-4, -6), (0, -6),
-            (-8, -2), (-4, -2), (0, -2), (4, -2),
-            (-12, 2), (-8, 2), (0, 2), (4, 2), (8, 2),
-            (-8, 6), (4, 6),
-        ]
-    rects = "".join(f'<rect x="{x}" y="{y}" width="3.6" height="3.6" fill="{col}"/>' for x, y in pts)
-    return rects
-
-
-def build_commit_arcade_svg(stats: dict) -> str:
+def build_hsr_simu_svg(stats: dict) -> str:
     w, h = 1200, 440
     weeks = stats["weeks"][-52:]
     n_w = len(weeks)
-    cell_x = 19.6
-    cell_y = 20.5
-    gx0 = (w - n_w * cell_x) / 2
-    gy0 = 96.0
     max_day = stats["max_day"]
+    step_x = 18.8
+    step_y = 26.5
+    gx0 = (w - (n_w - 1) * step_x) / 2
+    gy0 = 138.0
 
-    rng = random.Random(40402)
-    bricks = []
-    targets = []  # (bx, by, col, count)
-
+    # Collect star positions and pick top 12 peaks for golden constellation links!
+    stars = []
+    active_nodes = []
     for wi, wk in enumerate(weeks):
         for di, day in enumerate(wk["contributionDays"]):
             cnt = day["contributionCount"]
-            bx = gx0 + wi * cell_x + 2
-            by = gy0 + di * cell_y + 2
+            sx = gx0 + wi * step_x
+            # Subtle celestial vertical wave drift so it feels like a star-chart, NOT a flat table!
+            sy = gy0 + di * step_y + math.sin(wi * 0.28 + di * 0.35) * 8.0
             if cnt > 0:
                 ratio = math.log1p(cnt) / math.log1p(max_day)
-                if ratio < 0.30:
-                    col = "#0ea5e9"
-                elif ratio < 0.58:
-                    col = "#00f5ff"
-                elif ratio < 0.82:
-                    col = "#a855f7"
-                else:
-                    col = "#ff2e63"
-                bricks.append(
-                    f'<rect x="{bx:.1f}" y="{by:.1f}" width="15.2" height="15.2" rx="3" fill="{col}" opacity="0.92">'
-                    f'<animate attributeName="opacity" values="0.78;1;0.78" dur="{2.2 + (wi % 4) * 0.4:.1f}s" begin="-{wi * 0.08:.2f}s" repeatCount="indefinite"/>'
-                    "</rect>"
-                )
-                targets.append((bx + 7.6, by + 7.6, col, cnt))
+                active_nodes.append((sx, sy, cnt, ratio, wi, di))
             else:
-                bricks.append(
-                    f'<rect x="{bx:.1f}" y="{by:.1f}" width="15.2" height="15.2" rx="3" fill="#11162e" opacity="0.58"/>'
+                stars.append(
+                    f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="1.4" fill="#64748b" opacity="0.28"/>'
                 )
 
-    # Marching retro pixel-bug aliens patrolling the quiet left side!
-    alien_labels = ["BUG", "404", "NULL", "NaN", "CORS", "OOM", "SEG", "WTF"]
-    aliens = []
-    for i in range(8):
-        ax = 128 + (i % 4) * 116
-        ay = 128 + (i // 4) * 62
-        col = NEON[i % len(NEON)]
-        lbl = alien_labels[i]
-        aliens.append(
-            f'<g transform="translate({ax},{ay})">'
-            f'<g>'
-            f'<animateTransform attributeName="transform" type="translate" values="-28,0;38,0;-28,0" dur="{3.4 + (i % 3) * 0.6:.1f}s" begin="-{i * 0.4:.1f}s" repeatCount="indefinite"/>'
-            f'{_alien_svg(col, i)}'
-            f'<text y="19" text-anchor="middle" fill="{col}" font-family="ui-monospace,Consolas,monospace" font-size="8.5" font-weight="900">{lbl}</text>'
-            f"</g></g>"
+    # Golden constellation connecting top 12 brightest commit stars left-to-right!
+    top_stars = sorted(active_nodes, key=lambda x: -x[2])[:12]
+    top_stars.sort(key=lambda x: x[0])
+    const_lines = []
+    for i in range(len(top_stars) - 1):
+        a, b = top_stars[i], top_stars[i + 1]
+        const_lines.append(
+            f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="{GOLD}" stroke-width="1.2" opacity="0.58" stroke-dasharray="5 5"/>'
         )
-
-    # Synchronized laser shots, explosions & floating arcade combat text!
-    ship_y = 378
-    cycle = 8.4
-    shots_svg = []
-    ship_x_keys = []
-    ship_times = []
-
-    if targets:
-        chosen = sorted(targets, key=lambda t: (-t[3], t[0]))[:8]
-        # Add 2 left-side alien coordinates so the ship shoots BOTH aliens and high-commit bricks!
-        chosen_pts = [(160, 128, "#facc15", 404), (360, 190, "#22ff88", 999)] + chosen[:6]
-        chosen_pts.sort(key=lambda t: t[0])
-    else:
-        chosen_pts = [(220, 150, "#00f5ff", 100), (600, 150, "#ff2e63", 404), (960, 150, "#22ff88", 221)]
-
-    pop_words = ["CRIT!", "404!", "BOOM!", "REKT!", "YOLO!", "PATCH!", "GG!", "LGTM!"]
-    n_shots = len(chosen_pts)
-    for i, (tx, ty, col, cnt) in enumerate(chosen_pts):
-        t_start = i / n_shots
-        t_hit = min(0.99, t_start + 0.06)
-        t_end = min(1.0, t_start + 0.115)
-        ship_times.append(f"{t_start:.3f}")
-        ship_x_keys.append(f"{tx:.1f}")
-
-        # Laser bolt traveling straight up from ship to brick
-        shots_svg.append(
-            f'<rect x="{tx - 2.5:.1f}" y="{ship_y - 26}" width="5" height="28" rx="2.5" fill="#00f5ff" opacity="0" filter="url(#arcGlow)">'
-            f'<animate attributeName="y" values="{ship_y - 26};{ty:.1f};{ty:.1f}" keyTimes="0;0.9;1" dur="{cycle * 0.065:.2f}s" begin="{t_start * cycle:.2f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="{cycle * 0.065:.2f}s" begin="{t_start * cycle:.2f}s" repeatCount="indefinite"/>'
-            "</rect>"
-        )
-
-        # Explosive shockwave + flying shards at target brick!
-        kt_exp = f"0;{max(0.0, t_hit - 0.005):.3f};{t_hit:.3f};{min(0.99, t_hit + 0.08):.3f};1"
-        shards = []
-        for s in range(6):
-            ang = (s / 6) * 2 * math.pi + i * 0.3
-            sdx = math.cos(ang) * 34
-            sdy = math.sin(ang) * 34
-            shards.append(
-                f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="3.5" fill="{col if s % 2 == 0 else "#ffffff"}" opacity="0">'
-                f'<animateTransform attributeName="transform" type="translate" values="0,0;0,0;{sdx:.1f},{sdy:.1f};{sdx:.1f},{sdy:.1f}" keyTimes="0;{t_hit:.3f};{min(0.99, t_hit + 0.07):.3f};1" dur="{cycle}s" repeatCount="indefinite"/>'
-                f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="{kt_exp}" dur="{cycle}s" repeatCount="indefinite"/>'
-                "</circle>"
+    # Add 2 delicate secondary branches for organic constellation beauty
+    for idx_a, idx_b in [(1, 4), (5, 8)]:
+        if idx_b < len(top_stars):
+            a, b = top_stars[idx_a], top_stars[idx_b]
+            const_lines.append(
+                f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="{SAPPHIRE}" stroke-width="0.8" opacity="0.34"/>'
             )
-        word = f"+{cnt}" if i % 2 == 0 else pop_words[i % len(pop_words)]
-        shots_svg.append(
-            f'<g>{"".join(shards)}'
-            f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="6" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0">'
-            f'<animate attributeName="r" values="6;6;42;42" keyTimes="0;{t_hit:.3f};{min(0.99, t_hit + 0.07):.3f};1" dur="{cycle}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="{kt_exp}" dur="{cycle}s" repeatCount="indefinite"/>'
-            "</circle>"
-            f'<text x="{tx:.1f}" y="{ty - 6:.1f}" text-anchor="middle" fill="#facc15" font-family="ui-monospace,Consolas,monospace" font-size="15" font-weight="900" opacity="0" filter="url(#arcGlow)">{word}'
-            f'<animateTransform attributeName="transform" type="translate" values="0,0;0,0;0,-36;0,-36" keyTimes="0;{t_hit:.3f};{min(0.99, t_hit + 0.09):.3f};1" dur="{cycle}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="{kt_exp}" dur="{cycle}s" repeatCount="indefinite"/>'
-            "</text></g>"
-        )
 
-    ship_x_keys.append(ship_x_keys[0])
-    ship_times.append("1.000")
+    peak_set = {(x[4], x[5]) for x in top_stars[:4]}
+    crystals = []
+    for sx, sy, cnt, ratio, wi, di in active_nodes:
+        if ratio < 0.30:
+            col, r = SAPPHIRE, 4.4
+        elif ratio < 0.58:
+            col, r = VIOLET, 5.8
+        elif ratio < 0.82:
+            col, r = GOLD, 7.2
+        else:
+            col, r = GOLD_BRIGHT, 9.6
+        beg = (wi * 0.11 + di * 0.19) % 4.0
+        if (wi, di) in peak_set:
+            # Supernova 5-star peak flare!
+            crystals.append(
+                f'<g filter="url(#simuGlow)">'
+                f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="14" fill="{GOLD}" opacity="0.22">'
+                f'<animate attributeName="r" values="10;22;10" dur="3.0s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
+                "</circle>"
+                f'{_star4(sx, sy, 14.5, GOLD_BRIGHT, 1.0, 0.20)}'
+                f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="3.2" fill="#ffffff"/>'
+                f"</g>"
+            )
+        else:
+            crystals.append(
+                f'<g opacity="0.86">'
+                f'<animate attributeName="opacity" values="0.62;1;0.62" dur="{2.6 + (wi % 4) * 0.5:.1f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
+                f'{_star4(sx, sy, r, col, 1.0, 0.34)}'
+                f"</g>"
+            )
 
-    # Alien return plasma bombs falling down
-    bombs = []
-    for i, bx in enumerate([180, 310, 440, 740, 910]):
-        dur = 2.6 + (i % 3) * 0.55
-        beg = i * 0.72
-        bombs.append(
-            f'<line x1="{bx}" y1="150" x2="{bx}" y2="168" stroke="#ff2e63" stroke-width="3" stroke-linecap="round" opacity="0">'
-            f'<animateTransform attributeName="transform" type="translate" values="0,0;0,255" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.1;0.85;1" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
-            "</line>"
-        )
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Commit Space Invaders Arcade">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Simulated Universe Contribution Constellation">
   <defs>
-    <clipPath id="arcClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
-    <linearGradient id="arcBg" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#050414"/>
-      <stop offset="65%" stop-color="#0c0824"/>
-      <stop offset="100%" stop-color="#170726"/>
+    <clipPath id="suClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
+    <linearGradient id="suBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#060919"/>
+      <stop offset="52%" stop-color="#111033"/>
+      <stop offset="100%" stop-color="#070a1c"/>
     </linearGradient>
-    <linearGradient id="hpGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#ff2e63"/>
-      <stop offset="50%" stop-color="#facc15"/>
-      <stop offset="100%" stop-color="#22ff88"/>
+    <radialGradient id="suHalo" cx="68%" cy="54%" r="48%">
+      <stop offset="0%" stop-color="{GOLD}" stop-opacity="0.18"/>
+      <stop offset="48%" stop-color="{VIOLET}" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="simuGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="hexDots" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M18,2 L34,18 L18,34 L2,18 Z" fill="none" stroke="{GOLD}" stroke-width="0.4" opacity="0.09"/>
+    </pattern>
+  </defs>
+
+  <g clip-path="url(#suClip)">
+    <rect width="{w}" height="{h}" fill="url(#suBg)"/>
+    <rect width="{w}" height="{h}" fill="url(#hexDots)"/>
+    <rect width="{w}" height="{h}" fill="url(#suHalo)"/>
+
+    <!-- Faint background orbital ellipses -->
+    <ellipse cx="600" cy="228" rx="520" ry="128" fill="none" stroke="{GOLD}" stroke-width="0.8" stroke-dasharray="8 10" opacity="0.28"/>
+    <ellipse cx="600" cy="228" rx="410" ry="156" fill="none" stroke="{VIOLET}" stroke-width="0.7" opacity="0.22"/>
+
+    <!-- Top Simulated Universe HUD -->
+    <text x="52" y="48" fill="{GOLD_BRIGHT}" font-family="{FONT_SANS}" font-size="16" font-weight="700" letter-spacing="3">模拟宇宙  //  SIMULATED UNIVERSE</text>
+    <text x="52" y="74" fill="{STAR_WHITE}" font-family="{FONT_MONO}" font-size="12" letter-spacing="2" opacity="0.78">52-WEEK REAL CONSTELLATION  ·  PATH: ERUDITION</text>
+
+    <g transform="translate({w - 52}, 48)">
+      <text x="0" y="0" text-anchor="end" fill="{GOLD}" font-family="{FONT_MONO}" font-size="12" font-weight="700" letter-spacing="2">BLESSINGS</text>
+      <text x="0" y="34" text-anchor="end" fill="#ffffff" font-family="{FONT_SERIF}" font-size="32" font-weight="700" filter="url(#simuGlow)">{stats['total']:,}</text>
+    </g>
+
+    <!-- Quiet background stars -->
+    <g>{''.join(stars)}</g>
+
+    <!-- Golden constellation lines linking peak commit stars -->
+    <g>{''.join(const_lines)}</g>
+
+    <!-- Real contribution diamond crystals & peak supernovas -->
+    <g>{''.join(crystals)}</g>
+
+    <!-- Gentle vertical golden scanner sweep -->
+    <rect x="-120" y="90" width="96" height="276" fill="{GOLD}" opacity="0.06">
+      <animateTransform attributeName="transform" type="translate" values="0,0;1480,0" dur="8.2s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Bottom Curio & Legend Badges (ZERO resume) -->
+    <g transform="translate(52, {h - 56})">
+      <rect width="266" height="28" rx="4" fill="#090d22" fill-opacity="0.82" stroke="{GOLD}" stroke-width="0.9" stroke-opacity="0.6"/>
+      {_star4(18, 14, 6, GOLD_BRIGHT, 0.95, 0.25)}
+      <text x="34" y="18" fill="{GOLD_BRIGHT}" font-family="{FONT_MONO}" font-size="10.5" font-weight="700" letter-spacing="1.5">CURIO: PEAK_DAY = {stats['max_day']}</text>
+    </g>
+    <g transform="translate(334, {h - 56})">
+      <rect width="268" height="28" rx="4" fill="#090d22" fill-opacity="0.82" stroke="{SAPPHIRE}" stroke-width="0.9" stroke-opacity="0.6"/>
+      {_star4(18, 14, 6, SAPPHIRE, 0.95, 0.25)}
+      <text x="34" y="18" fill="{STAR_WHITE}" font-family="{FONT_MONO}" font-size="10.5" font-weight="700" letter-spacing="1.5">ACTIVE_NODES = {stats['active_days']}D</text>
+    </g>
+    <g transform="translate({w - 300}, {h - 50})">
+      <text x="0" y="10" fill="{STAR_WHITE}" font-family="{FONT_MONO}" font-size="10" letter-spacing="1.8" opacity="0.7">MAGNITUDE</text>
+      {_star4(92, 6, 4.5, SAPPHIRE, 0.95, 0.34)}
+      {_star4(114, 6, 5.8, VIOLET, 0.95, 0.34)}
+      {_star4(138, 6, 7.2, GOLD, 0.95, 0.34)}
+      {_star4(166, 6, 9.2, GOLD_BRIGHT, 1.0, 0.22)}
+    </g>
+
+    {_hsr_frame(w, h, 14, 20)}
+  </g>
+</svg>
+"""
+
+
+# ---------------------------------------------------------------------------
+# SCENE 4: Ultimate Slash & Turn-Order Action Bar (Acheron / Trailblazer vibe)
+# ---------------------------------------------------------------------------
+def build_hsr_ult_svg() -> str:
+    w, h = 1200, 360
+    cx, cy = 620, 198
+    rng = random.Random(202607)
+
+    # Drifting crimson & gold starlight petals
+    petals = []
+    for i in range(28):
+        px = rng.uniform(40, w - 40)
+        py = rng.uniform(55, h - 55)
+        col = rng.choice([CRIMSON, GOLD_BRIGHT, STAR_WHITE])
+        dx = rng.uniform(-120, -40)
+        dy = rng.uniform(35, 95)
+        dur = rng.uniform(3.2, 6.2)
+        beg = rng.uniform(0, 5.0)
+        petals.append(
+            f'<polygon points="{px:.1f},{py:.1f} {px + 8:.1f},{py - 3:.1f} {px + 12:.1f},{py + 3:.1f} {px + 3:.1f},{py + 5:.1f}" fill="{col}" opacity="0.72">'
+            f'<animateTransform attributeName="transform" type="translate" values="0,0;{dx:.1f},{dy:.1f}" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;0.88;0" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
+            "</polygon>"
+        )
+
+    # HSR Turn-Order Timeline Bar (行动条) at top left
+    turn_items = [
+        ("MEAT-404", "0", GOLD_BRIGHT, 0.0),
+        ("BUG_404", "14", CRIMSON, 0.14),
+        ("NULL_PTR", "28", VIOLET, 0.28),
+        ("DEADLINE", "55", SAPPHIRE, 0.44),
+    ]
+    turns_svg = []
+    for idx, (lbl, av, col, frac) in enumerate(turn_items):
+        tx = 68 + idx * 142
+        turns_svg.append(
+            f'<g transform="translate({tx}, 38)">'
+            f'<rect x="0" y="0" width="128" height="32" rx="4" fill="#0b1024" fill-opacity="0.9" stroke="{col}" stroke-width="1.2"/>'
+            f'<rect x="0" y="0" width="5" height="32" fill="{col}"/>'
+            f'<text x="14" y="14" fill="{STAR_WHITE}" font-family="{FONT_MONO}" font-size="9.5" font-weight="700">{lbl}</text>'
+            f'<text x="14" y="26" fill="{col}" font-family="{FONT_MONO}" font-size="8.5" font-weight="700">AV: {av}</text>'
+            f"</g>"
+        )
+
+    # Explosion shards flying out from the shattered BUG // 404 Stellaron Orb!
+    shards = []
+    for s in range(14):
+        ang = (s / 14) * 2 * math.pi + 0.18
+        dist = 75 + (s % 3) * 45
+        sdx = math.cos(ang) * dist
+        sdy = math.sin(ang) * dist
+        col = CRIMSON if s % 2 == 0 else GOLD_BRIGHT
+        shards.append(
+            f'<polygon points="{cx},{cy} {cx + 12},{cy - 5} {cx + 6},{cy + 10}" fill="{col}" opacity="0">'
+            f'<animateTransform attributeName="transform" type="translate" values="0,0;0,0;{sdx:.1f},{sdy:.1f};{sdx:.1f},{sdy:.1f}" keyTimes="0;0.42;0.66;1" dur="4.2s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;0.41;0.45;0.70;1" dur="4.2s" repeatCount="indefinite"/>'
+            "</polygon>"
+        )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Ultimate Slash on BUG 404">
+  <defs>
+    <clipPath id="ulClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
+    <linearGradient id="ulBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05060f"/>
+      <stop offset="50%" stop-color="#170818"/>
+      <stop offset="100%" stop-color="#070a1d"/>
     </linearGradient>
-    <filter id="arcGlow" x="-40%" y="-40%" width="180%" height="180%">
+    <linearGradient id="slashGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="{CRIMSON}" stop-opacity="0"/>
+      <stop offset="28%" stop-color="{CRIMSON}" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="72%" stop-color="{GOLD_BRIGHT}" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="{GOLD}" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="bugCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="35%" stop-color="{CRIMSON}"/>
+      <stop offset="78%" stop-color="#4c0519"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="ulGlow" x="-40%" y="-60%" width="180%" height="220%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#ulClip)">
+    <rect width="{w}" height="{h}" fill="url(#ulBg)"/>
+
+    <!-- Dramatic monochrome flash right at slash impact! -->
+    <rect width="{w}" height="{h}" fill="{CRIMSON}" opacity="0">
+      <animate attributeName="opacity" values="0;0;0.34;0;0" keyTimes="0;0.41;0.44;0.54;1" dur="4.2s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Drifting starlight & crimson petals -->
+    <g>{''.join(petals)}</g>
+
+    <!-- Top Turn-Order Timeline Bar -->
+    {''.join(turns_svg)}
+    <text x="{w - 52}" y="58" text-anchor="end" fill="{GOLD_BRIGHT}" font-family="{FONT_MONO}" font-size="11.5" font-weight="700" letter-spacing="2.4">ULTIMATE READY  ·  100%</text>
+
+    <!-- Target Stellaron BUG // 404 Core Orb -->
+    <g>
+      <circle cx="{cx}" cy="{cy}" r="74" fill="url(#bugCore)" opacity="0.88">
+        <animate attributeName="r" values="68;78;68;12;68" keyTimes="0;0.38;0.42;0.52;1" dur="4.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="{cx}" cy="{cy}" r="58" fill="none" stroke="{CRIMSON}" stroke-width="1.6" stroke-dasharray="12 8" opacity="0.8">
+        <animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="-360 {cx} {cy}" dur="9s" repeatCount="indefinite"/>
+      </circle>
+      <text x="{cx}" y="{cy - 4}" text-anchor="middle" fill="#ffffff" font-family="{FONT_MONO}" font-size="13" font-weight="900" letter-spacing="2">BUG // 404</text>
+      <text x="{cx}" y="{cy + 14}" text-anchor="middle" fill="{GOLD_BRIGHT}" font-family="{FONT_MONO}" font-size="9.5" font-weight="700" letter-spacing="1.6">WEAKNESS: GIT</text>
+    </g>
+
+    <!-- Shattered debris flying outward -->
+    <g>{''.join(shards)}</g>
+
+    <!-- Full-Width Diagonal Acheron-Style Cosmic Slash! -->
+    <g transform="rotate(-14 {cx} {cy})">
+      <rect x="-120" y="{cy - 4}" width="1440" height="8" fill="url(#slashGrad)" filter="url(#ulGlow)" opacity="0.92">
+        <animate attributeName="height" values="4;4;44;10;4;4" keyTimes="0;0.38;0.44;0.55;0.74;1" dur="4.2s" begin="-1.8s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="{cy - 2};{cy - 2};{cy - 22};{cy - 5};{cy - 2};{cy - 2}" keyTimes="0;0.38;0.44;0.55;0.74;1" dur="4.2s" begin="-1.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.35;0.45;1;0.9;0.35;0.35" keyTimes="0;0.38;0.43;0.54;0.72;1" dur="4.2s" begin="-1.8s" repeatCount="indefinite"/>
+      </rect>
+      <line x1="-120" y1="{cy}" x2="1320" y2="{cy}" stroke="#ffffff" stroke-width="2" opacity="0.6">
+        <animate attributeName="opacity" values="0.2;0.3;1;0.25;0.2" keyTimes="0;0.41;0.44;0.58;1" dur="4.2s" begin="-1.8s" repeatCount="indefinite"/>
+      </line>
+    </g>
+
+    <!-- Left Cinema Skill Title -->
+    <g transform="translate(68, 286)">
+      <text x="0" y="0" fill="{CRIMSON}" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="3">终结技  //  ULTIMATE</text>
+      <text x="0" y="34" fill="{STAR_WHITE}" font-family="{FONT_SERIF}" font-size="30" font-weight="700" letter-spacing="2">一斩清空：FORCE PUSH</text>
+    </g>
+
+    <!-- Right Massive Golden CRIT Damage Popup -->
+    <g transform="translate(970, 210)">
+      <animateTransform attributeName="transform" type="translate" values="970,224;970,210;970,192;970,192" keyTimes="0;0.42;0.66;1" dur="4.2s" begin="-1.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.65;0.65;1;1;0.65" keyTimes="0;0.40;0.46;0.76;1" dur="4.2s" begin="-1.8s" repeatCount="indefinite"/>
+      <text x="0" y="-10" text-anchor="middle" fill="{GOLD_BRIGHT}" font-family="{FONT_MONO}" font-size="11" font-weight="900" letter-spacing="2.8">WEAKNESS BREAK</text>
+      <text x="0" y="36" text-anchor="middle" fill="{GOLD_BRIGHT}" font-family="{FONT_SERIF}" font-size="54" font-weight="700" filter="url(#ulGlow)">404,999</text>
+      <text x="0" y="58" text-anchor="middle" fill="{CRIMSON}" font-family="{FONT_MONO}" font-size="11" font-weight="900" letter-spacing="2.6">CRIT  ·  ZERO REGRETS</text>
+    </g>
+
+    {_hsr_frame(w, h, 14, 20)}
+  </g>
+</svg>
+"""
+
+
+# ---------------------------------------------------------------------------
+# SCENE 5: Luxury Holographic Golden Astral Express Boarding Pass
+# ---------------------------------------------------------------------------
+def build_hsr_ticket_svg(stats: dict) -> str:
+    w, h = 1200, 232
+    rng = random.Random(202609)
+
+    # Decorative vector barcode on right stub
+    bars = []
+    bx = 1004
+    for i in range(28):
+        bw = rng.choice([2, 3, 5, 2, 4])
+        if bx + bw > 1138:
+            break
+        bars.append(f'<rect x="{bx}" y="76" width="{bw}" height="82" fill="{GOLD_BRIGHT}" opacity="{rng.uniform(0.55, 0.95):.2f}"/>')
+        bx += bw + rng.choice([2, 3, 4])
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Astral Express Boarding Pass">
+  <defs>
+    <clipPath id="tkClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
+    <linearGradient id="tkBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070a1b"/>
+      <stop offset="48%" stop-color="#14132f"/>
+      <stop offset="100%" stop-color="#221914"/>
+    </linearGradient>
+    <linearGradient id="tkFoil" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="42%" stop-color="{GOLD_BRIGHT}" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="58%" stop-color="{SAPPHIRE}" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="tkGlow" x="-40%" y="-60%" width="180%" height="220%">
       <feGaussianBlur stdDeviation="4" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <pattern id="arcScan" width="4" height="4" patternUnits="userSpaceOnUse">
-      <rect width="4" height="1" fill="#00f5ff" opacity="0.04"/>
-    </pattern>
   </defs>
 
-  <g clip-path="url(#arcClip)">
-    <rect width="{w}" height="{h}" fill="url(#arcBg)"/>
+  <g clip-path="url(#tkClip)">
+    <rect width="{w}" height="{h}" fill="url(#tkBg)"/>
+    {_twinkle_field(rng, w, h, 42, 6)}
 
-    <!-- Arcade Scoreboard Marquee -->
-    <rect x="0" y="0" width="{w}" height="62" fill="#060412" opacity="0.92"/>
-    <line x1="0" y1="62" x2="{w}" y2="62" stroke="#00f5ff" stroke-opacity="0.55" stroke-width="1.5"/>
-    <text x="42" y="28" fill="#00f5ff" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="900" letter-spacing="2">STAGE // COMMIT_INVADERS_52W</text>
-    <text x="42" y="49" fill="#ffffff" font-family="ui-monospace,Consolas,monospace" font-size="17" font-weight="900" letter-spacing="1.5">SCORE: {stats['total']:,}  ·  MAX_COMBO: {stats['max_day']}x</text>
+    <!-- Golden boarding pass body -->
+    <rect x="44" y="28" width="{w - 88}" height="{h - 56}" rx="14" fill="#090d22" fill-opacity="0.88" stroke="{GOLD}" stroke-width="1.8"/>
+    <rect x="52" y="36" width="{w - 104}" height="{h - 72}" rx="10" fill="none" stroke="{GOLD_BRIGHT}" stroke-width="0.6" opacity="0.42"/>
 
-    <!-- Animated Boss HP Bar -->
-    <text x="{w - 42}" y="28" text-anchor="end" fill="#ff2e63" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="900" letter-spacing="2">PRODUCTION_BOSS // HP</text>
-    <rect x="{w - 282}" y="35" width="240" height="14" rx="7" fill="#1e1b4b" stroke="#ff2e63" stroke-width="1.2"/>
-    <rect x="{w - 280}" y="37" width="236" height="10" rx="5" fill="url(#hpGrad)">
-      <animate attributeName="width" values="236;180;210;92;140;28;236" dur="8.4s" repeatCount="indefinite"/>
+    <!-- Perforated divider before barcode stub -->
+    <line x1="972" y1="36" x2="972" y2="{h - 36}" stroke="{GOLD}" stroke-width="1.2" stroke-dasharray="6 6" opacity="0.68"/>
+    <circle cx="972" cy="28" r="10" fill="{OBSIDIAN}" stroke="{GOLD}" stroke-width="1.4"/>
+    <circle cx="972" cy="{h - 28}" r="10" fill="{OBSIDIAN}" stroke="{GOLD}" stroke-width="1.4"/>
+
+    <!-- Left Rotating Golden Express Seal -->
+    <g transform="translate(152, {h // 2})">
+      <circle r="48" fill="none" stroke="{GOLD}" stroke-width="1" stroke-dasharray="8 6" opacity="0.68">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="22s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="36" fill="none" stroke="{GOLD_BRIGHT}" stroke-width="0.8" opacity="0.45"/>
+      <g filter="url(#tkGlow)">
+        {_star4(0, 0, 26, GOLD_BRIGHT, 0.96, 0.22)}
+        {_star4(0, 0, 12, "#ffffff", 1.0, 0.26)}
+      </g>
+    </g>
+
+    <!-- Main Route Info -->
+    <text x="244" y="68" fill="{GOLD}" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="3">ASTRAL EXPRESS  ·  BOARDING PASS</text>
+    <text x="244" y="128" fill="{STAR_WHITE}" font-family="{FONT_SERIF}" font-size="44" font-weight="700" letter-spacing="3">SLEEP</text>
+
+    <!-- Glowing dotted route line with animated mini star traveling across! -->
+    <line x1="418" y1="114" x2="672" y2="114" stroke="{GOLD}" stroke-width="1.4" stroke-dasharray="6 7" opacity="0.65"/>
+    <g filter="url(#tkGlow)">
+      <animateTransform attributeName="transform" type="translate" values="418,114;672,114;418,114" dur="5.2s" repeatCount="indefinite"/>
+      {_star4(0, 0, 9.5, GOLD_BRIGHT, 1.0, 0.22)}
+    </g>
+    <text x="702" y="128" fill="{GOLD_BRIGHT}" font-family="{FONT_SERIF}" font-size="44" font-weight="700" letter-spacing="3">COSMOS</text>
+
+    <line x1="244" y1="148" x2="928" y2="148" stroke="{GOLD}" stroke-width="0.7" opacity="0.4"/>
+    <text x="244" y="174" fill="{SAPPHIRE}" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="2">PASSENGER: {stats['login'].upper()}</text>
+    <text x="580" y="174" fill="{GOLD}" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="2">SEAT: 404-A</text>
+    <text x="752" y="174" fill="{STAR_WHITE}" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="2">CAR: STELLAR</text>
+
+    <!-- Right barcode stub -->
+    <text x="1071" y="62" text-anchor="middle" fill="{GOLD}" font-family="{FONT_MONO}" font-size="9.5" font-weight="700" letter-spacing="2">TICKET ID</text>
+    <g>{''.join(bars)}</g>
+    <text x="1071" y="178" text-anchor="middle" fill="{STAR_WHITE}" font-family="{FONT_MONO}" font-size="11" font-weight="700" letter-spacing="2.2">NO. 000404</text>
+
+    <!-- Sweeping holographic foil glint across entire boarding pass -->
+    <rect x="-260" y="0" width="220" height="{h}" fill="url(#tkFoil)" transform="skewX(-22)">
+      <animate attributeName="x" values="-280;1420;1420" keyTimes="0;0.48;1" dur="5.8s" repeatCount="indefinite"/>
     </rect>
-
-    <!-- Real 52-week contribution destructible bricks -->
-    <g>{''.join(bricks)}</g>
-
-    <!-- Marching space-bug invaders on quiet sky -->
-    <g>{''.join(aliens)}</g>
-
-    <!-- Alien plasma return fire -->
-    <g>{''.join(bombs)}</g>
-
-    <!-- Ground horizon track -->
-    <line x1="36" y1="398" x2="{w - 36}" y2="398" stroke="#00f5ff" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="14 8"/>
-
-    <!-- Lasers, explosions & floating CRIT popups -->
-    <g>{''.join(shots_svg)}</g>
-
-    <!-- Cyber Starfighter patrolling along bottom & firing! -->
-    <g>
-      <animateTransform attributeName="transform" type="translate"
-        values="{';'.join(f'{x},{ship_y}' for x in ship_x_keys)}"
-        keyTimes="{';'.join(ship_times)}" dur="{cycle}s" repeatCount="indefinite"/>
-      <!-- Thruster exhaust -->
-      <polygon points="-8,14 0,34 8,14" fill="#ff2e63" filter="url(#arcGlow)">
-        <animate attributeName="points" values="-8,14 0,34 8,14;-6,14 0,24 6,14;-8,14 0,38 8,14" dur="0.22s" repeatCount="indefinite"/>
-      </polygon>
-      <polygon points="-24,12 0,-22 24,12 10,8 0,15 -10,8" fill="#00f5ff" stroke="#ffffff" stroke-width="1.6" filter="url(#arcGlow)"/>
-      <polygon points="-8,4 0,-12 8,4" fill="#ffffff"/>
-      <rect x="-26" y="-2" width="5" height="14" rx="2" fill="#facc15"/>
-      <rect x="21" y="-2" width="5" height="14" rx="2" fill="#facc15"/>
-    </g>
-
-    <text x="{w // 2}" y="424" text-anchor="middle" fill="#a855f7" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900" letter-spacing="3">
-      INSERT COIN  //  ACTUAL COMMITS = DESTRUCTIBLE SHIELDS  //  LIVE SYNCED
-      <animate attributeName="opacity" values="0.5;1;0.5" dur="1.6s" repeatCount="indefinite"/>
-    </text>
-
-    <rect width="{w}" height="{h}" fill="url(#arcScan)"/>
   </g>
-  <rect x="1.5" y="1.5" width="{w - 3}" height="{h - 3}" rx="18" fill="none" stroke="#ff2e63" stroke-opacity="0.72" stroke-width="2"/>
-</svg>
-"""
-
-
-# ---------------------------------------------------------------------------
-# SCENE 3: Turbo Cyber-Cat Daemon Rocket Blasting Rainbow Trail Through Planets
-# ---------------------------------------------------------------------------
-def build_cyber_rocket_svg(stats: dict) -> str:
-    w, h = 1200, 340
-    rng = random.Random(40403)
-
-    # High-speed starfield streaking right-to-left
-    stars = []
-    for _ in range(72):
-        sx = rng.uniform(0, w)
-        sy = rng.uniform(16, h - 16)
-        ln = rng.uniform(12, 48)
-        dur = rng.uniform(0.75, 2.3)
-        beg = rng.uniform(0, 2.5)
-        col = rng.choice(["#ffffff", "#00f5ff", "#facc15", "#ff2e63", "#c084fc"])
-        stars.append(
-            f'<line x1="{w + 20}" y1="{sy:.1f}" x2="{w + 20 + ln:.1f}" y2="{sy:.1f}" stroke="{col}" stroke-width="1.8" stroke-linecap="round" opacity="0.72">'
-            f'<animateTransform attributeName="transform" type="translate" values="0,0;-{w + 90},0" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
-            "</line>"
-        )
-
-    # 7-stripe undulating Nyan-Cyber rainbow trail behind rocket (x: -40 .. 460)
-    rainbow_cols = ["#ff2e63", "#fb923c", "#facc15", "#22ff88", "#00f5ff", "#818cf8", "#c084fc"]
-    ribbons = []
-    for ri, col in enumerate(rainbow_cols):
-        y_base = 124 + ri * 14
-        pts1 = []
-        pts2 = []
-        for x in range(-40, 475, 22):
-            off = 10 * math.sin(x * 0.045)
-            pts1.append(f"{x},{y_base + off:.1f}")
-            pts2.append(f"{x},{y_base - off:.1f}")
-        d1 = "M" + " L".join(pts1)
-        d2 = "M" + " L".join(pts2)
-        ribbons.append(
-            f'<path d="{d1}" fill="none" stroke="{col}" stroke-width="14.5" stroke-linecap="round" opacity="0.92">'
-            f'<animate attributeName="d" values="{d1};{d2};{d1}" dur="0.58s" repeatCount="indefinite"/>'
-            "</path>"
-        )
-
-    # Real language planets zooming right-to-left!
-    top_langs = stats["top_langs"] or [("TypeScript", 100), ("Python", 80), ("JavaScript", 60)]
-    max_sz = max(s for _, s in top_langs)
-    planets = []
-    for i, (nm, sz) in enumerate(top_langs):
-        col = NEON[i % len(NEON)]
-        py = 56 + ((i * 73) % (h - 115))
-        pr = 16 + 16 * math.sqrt(sz / max_sz)
-        dur = 5.2 + (i % 4) * 1.15
-        beg = i * 0.95
-        lbl = LANG_SHORT.get(nm, nm[:3].upper())
-        planets.append(
-            f'<g>'
-            f'<animateTransform attributeName="transform" type="translate" values="{w + 80},{py};-100,{py}" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
-            f'<circle r="{pr + 9:.1f}" fill="{col}" opacity="0.22" filter="url(#rkGlow)"/>'
-            f'<ellipse rx="{pr * 1.65:.1f}" ry="{pr * 0.36:.1f}" fill="none" stroke="{col}" stroke-width="1.8" opacity="0.7" transform="rotate(-18)"/>'
-            f'<circle r="{pr:.1f}" fill="#0c0a24" stroke="{col}" stroke-width="2.5"/>'
-            f'<text y="4.5" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900">{lbl}</text>'
-            f"</g>"
-        )
-
-    # Comedy hazard bugs being shot by the rocket's laser cannon!
-    hazards = ["CORS", "NULL", "NaN", "404"]
-    hz_svg = []
-    for i, htxt in enumerate(hazards):
-        dur = 3.2
-        beg = i * 0.8
-        hz_svg.append(
-            f'<g>'
-            f'<animateTransform attributeName="transform" type="translate" values="{w + 40},168;820,168;820,168" keyTimes="0;0.75;1" dur="{dur}s" begin="-{beg}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="1;1;0" keyTimes="0;0.74;0.82" dur="{dur}s" begin="-{beg}s" repeatCount="indefinite"/>'
-            f'<polygon points="0,-24 22,-8 14,22 -14,22 -22,-8" fill="#3b0764" stroke="#ff2e63" stroke-width="2"/>'
-            f'<text y="4" text-anchor="middle" fill="#facc15" font-family="ui-monospace,Consolas,monospace" font-size="10.5" font-weight="900">{htxt}</text>'
-            f"</g>"
-        )
-
-    # Rapid front laser beam firing straight at hazards!
-    lasers = []
-    for i in range(3):
-        lasers.append(
-            f'<rect x="572" y="164" width="64" height="6" rx="3" fill="#00f5ff" filter="url(#rkGlow)">'
-            f'<animateTransform attributeName="transform" type="translate" values="0,0;310,0" dur="0.48s" begin="-{i * 0.16:.2f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="opacity" values="1;1;0" keyTimes="0;0.8;1" dur="0.48s" begin="-{i * 0.16:.2f}s" repeatCount="indefinite"/>'
-            "</rect>"
-        )
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Cyber Demon Cat Rocket">
-  <defs>
-    <clipPath id="rkClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
-    <linearGradient id="rkBg" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#14042e"/>
-      <stop offset="50%" stop-color="#070a24"/>
-      <stop offset="100%" stop-color="#040314"/>
-    </linearGradient>
-    <filter id="rkGlow" x="-40%" y="-60%" width="180%" height="220%">
-      <feGaussianBlur stdDeviation="5" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-  </defs>
-
-  <g clip-path="url(#rkClip)">
-    <rect width="{w}" height="{h}" fill="url(#rkBg)"/>
-    <g>{''.join(stars)}</g>
-
-    <!-- Orbiting language planets rushing past -->
-    <g>{''.join(planets)}</g>
-
-    <!-- Iridescent Rainbow Trail -->
-    <g filter="url(#rkGlow)">{''.join(ribbons)}</g>
-
-    <!-- Front laser bursts zapping CORS/NULL/NaN -->
-    <g>{''.join(lasers)}</g>
-    <g>{''.join(hz_svg)}</g>
-
-    <!-- Explosion puff at x=820, y=168 -->
-    <circle cx="820" cy="168" r="10" fill="none" stroke="#facc15" stroke-width="3">
-      <animate attributeName="r" values="6;46;6" dur="0.8s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0;0.95;0" dur="0.8s" repeatCount="indefinite"/>
-    </circle>
-
-    <!-- Hilarious Cyber-Demon Cat-Bot Riding a Turbo Rocket! -->
-    <g transform="translate(510, 168)">
-      <animateTransform attributeName="transform" type="translate" values="510,160;510,178;510,160" dur="0.72s" repeatCount="indefinite"/>
-      <!-- Speech bubble -->
-      <g transform="translate(-86, -118)">
-        <rect width="196" height="32" rx="14" fill="#ffffff" opacity="0.96"/>
-        <polygon points="84,32 94,46 106,32" fill="#ffffff"/>
-        <text x="98" y="21" text-anchor="middle" fill="#09071a" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900">SHIPPING TO PROD!</text>
-      </g>
-      <!-- Rocket body -->
-      <polygon points="-76,-22 44,-22 86,0 44,22 -76,22" fill="#e2e8f0" stroke="#00f5ff" stroke-width="2.5"/>
-      <polygon points="44,-22 86,0 44,22" fill="#ff2e63"/>
-      <polygon points="-64,-22 -84,-42 -42,-22" fill="#a855f7"/>
-      <polygon points="-64,22 -84,42 -42,22" fill="#a855f7"/>
-      <text x="-18" y="5" text-anchor="middle" fill="#0f172a" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="900" letter-spacing="1">404</text>
-      <!-- Demon Cat Head peeking out on top -->
-      <polygon points="-38,-22 -30,-68 -8,-48 16,-48 36,-68 42,-22" fill="#0b0820" stroke="#00f5ff" stroke-width="2.2"/>
-      <!-- Little devil horns -->
-      <polygon points="-14,-48 -20,-64 -4,-48" fill="#ff2e63"/>
-      <polygon points="20,-48 26,-64 10,-48" fill="#ff2e63"/>
-      <!-- Deal-with-it Neon Shades -->
-      <rect x="-24" y="-42" width="22" height="10" rx="2" fill="#00f5ff"/>
-      <rect x="6" y="-42" width="22" height="10" rx="2" fill="#ff2e63"/>
-      <line x1="-2" y1="-37" x2="6" y2="-37" stroke="#ffffff" stroke-width="2.5"/>
-      <!-- Tiny glowing engine flare -->
-      <ellipse cx="-82" cy="0" rx="18" ry="22" fill="#facc15" filter="url(#rkGlow)">
-        <animate attributeName="rx" values="14;28;16" dur="0.18s" repeatCount="indefinite"/>
-      </ellipse>
-    </g>
-
-    <text x="34" y="34" fill="#00f5ff" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="900" letter-spacing="2.2">HYPER_CAT // ZAPPING BUGS AT MACH 4.04</text>
-    <text x="{w - 34}" y="{h - 18}" text-anchor="end" fill="#facc15" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900" letter-spacing="2">WORKS ON MY GPU  ·  {stats['public_repos']} REPOS  ·  {stats['stars']} STARS</text>
-  </g>
-  <rect x="1.5" y="1.5" width="{w - 3}" height="{h - 3}" rx="18" fill="none" stroke="#00f5ff" stroke-opacity="0.65" stroke-width="2"/>
-</svg>
-"""
-
-
-# ---------------------------------------------------------------------------
-# SCENE 4: True 3D Projected Rotating Tesseract + Hilarious Overclocked Console
-# ---------------------------------------------------------------------------
-def _rot3d(p: tuple[float, float, float], ax: float, ay: float, az: float) -> tuple[float, float, float]:
-    x, y, z = p
-    # X
-    cx, sx = math.cos(ax), math.sin(ax)
-    y, z = y * cx - z * sx, y * sx + z * cx
-    # Y
-    cy, sy = math.cos(ay), math.sin(ay)
-    x, z = x * cy + z * sy, -x * sy + z * cy
-    # Z
-    cz, sz = math.cos(az), math.sin(az)
-    x, y = x * cz - y * sz, x * sz + y * cz
-    return x, y, z
-
-
-def _proj(p: tuple[float, float, float], center_x: float, center_y: float, scale: float, dist: float = 4.2) -> tuple[float, float]:
-    x, y, z = p
-    f = dist / (dist - z)
-    return center_x + x * scale * f, center_y + y * scale * f
-
-
-def build_daemon_chaos_svg(stats: dict) -> str:
-    w, h = 1200, 400
-    n_frames = 36
-    dur = 7.2
-
-    # Outer cube vertices & edges
-    cube_v = [(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
-    cube_e = [
-        (0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 3),
-        (2, 6), (3, 7), (4, 5), (4, 6), (5, 7), (6, 7),
-    ]
-    # Inner octahedron vertices & edges (tesseract-style visual!)
-    inner_v = [(sx * 0.58, sy * 0.58, sz * 0.58) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
-    # Connecting bridge edges between outer & inner cube -> TRUE 4D-style hypercube wireframe!
-    cx3, cy3 = 270.0, 204.0
-
-    def edge_anim_svg(verts_a, verts_b, edges, scale, color, sw, phase_mul):
-        out = []
-        for a, b in edges:
-            x1s, y1s, x2s, y2s = [], [], [], []
-            for f in range(n_frames + 1):
-                t = (f % n_frames) / n_frames
-                ang = t * 2 * math.pi
-                pa = _rot3d(verts_a[a], ang * phase_mul, ang, ang * 0.5)
-                pb = _rot3d(verts_b[b], ang * phase_mul, ang, ang * 0.5)
-                px1, py1 = _proj(pa, cx3, cy3, scale)
-                px2, py2 = _proj(pb, cx3, cy3, scale)
-                x1s.append(f"{px1:.1f}")
-                y1s.append(f"{py1:.1f}")
-                x2s.append(f"{px2:.1f}")
-                y2s.append(f"{py2:.1f}")
-            out.append(
-                f'<line stroke="{color}" stroke-width="{sw}" stroke-linecap="round">'
-                f'<animate attributeName="x1" values="{";".join(x1s)}" dur="{dur}s" repeatCount="indefinite"/>'
-                f'<animate attributeName="y1" values="{";".join(y1s)}" dur="{dur}s" repeatCount="indefinite"/>'
-                f'<animate attributeName="x2" values="{";".join(x2s)}" dur="{dur}s" repeatCount="indefinite"/>'
-                f'<animate attributeName="y2" values="{";".join(y2s)}" dur="{dur}s" repeatCount="indefinite"/>'
-                "</line>"
-            )
-        return out
-
-    wire_lines = []
-    wire_lines += edge_anim_svg(cube_v, cube_v, cube_e, 86, "#00f5ff", 2.4, 1.0)
-    wire_lines += edge_anim_svg(inner_v, inner_v, cube_e, 86, "#ff2e63", 2.0, 1.0)
-    bridge_edges = [(i, i) for i in range(8)]
-    wire_lines += edge_anim_svg(cube_v, inner_v, bridge_edges, 86, "#a855f7", 1.3, 1.0)
-
-    # Funny console lines
-    log_lines = [
-        ("#22ff88", "> sudo rm -rf sleep.exe ... OK"),
-        ("#00f5ff", "> git push --force origin main ... YOLO"),
-        ("#facc15", "> blaming previous dev ... wait it was me"),
-        ("#ff2e63", "> fixing 1 bug -> spawned 404 new bugs"),
-        ("#c084fc", "> coffee_buffer overflow at 0xDEADBEEF"),
-        ("#00f5ff", "> compiling excuses ... [████████░░] 84%"),
-    ]
-    logs_svg = []
-    for i, (col, txt) in enumerate(log_lines):
-        ly = 104 + i * 24
-        beg = i * 0.45
-        logs_svg.append(
-            f'<text x="580" y="{ly}" fill="{col}" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700">'
-            f'{txt}'
-            f'<animate attributeName="opacity" values="0.35;1;1;0.65;1" dur="4.2s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
-            "</text>"
-        )
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="4D Hypercube and Overclocked Daemon Console">
-  <defs>
-    <clipPath id="dcClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
-    <linearGradient id="dcBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#050414"/>
-      <stop offset="50%" stop-color="#0c0724"/>
-      <stop offset="100%" stop-color="#17061e"/>
-    </linearGradient>
-    <radialGradient id="cubeHalo" cx="23%" cy="51%" r="34%">
-      <stop offset="0%" stop-color="#00f5ff" stop-opacity="0.30"/>
-      <stop offset="55%" stop-color="#a855f7" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="haz" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="8" height="16" fill="#facc15" opacity="0.28"/>
-    </pattern>
-    <filter id="dcGlow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="4.5" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-  </defs>
-
-  <g clip-path="url(#dcClip)">
-    <rect width="{w}" height="{h}" fill="url(#dcBg)"/>
-    <rect width="{w}" height="{h}" fill="url(#cubeHalo)"/>
-
-    <!-- LEFT: Real 3D/4D Projected Rotating Tesseract Hypercube! -->
-    <circle cx="{cx3}" cy="{cy3}" r="146" fill="none" stroke="#00f5ff" stroke-width="1" stroke-dasharray="10 8" opacity="0.45">
-      <animateTransform attributeName="transform" type="rotate" from="0 {cx3} {cy3}" to="360 {cx3} {cy3}" dur="18s" repeatCount="indefinite"/>
-    </circle>
-    <circle cx="{cx3}" cy="{cy3}" r="126" fill="none" stroke="#ff2e63" stroke-width="1.2" stroke-dasharray="24 12" opacity="0.45">
-      <animateTransform attributeName="transform" type="rotate" from="0 {cx3} {cy3}" to="-360 {cx3} {cy3}" dur="11s" repeatCount="indefinite"/>
-    </circle>
-    <g filter="url(#dcGlow)">{''.join(wire_lines)}</g>
-    <text x="{cx3}" y="38" text-anchor="middle" fill="#00f5ff" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="900" letter-spacing="2.5">REAL_4D_TESSERACT // NO_JS</text>
-    <text x="{cx3}" y="374" text-anchor="middle" fill="#c084fc" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="800" letter-spacing="2">PURE SVG VERTEX PROJECTION</text>
-
-    <!-- Divider -->
-    <line x1="538" y1="26" x2="538" y2="{h - 26}" stroke="#a855f7" stroke-opacity="0.48" stroke-width="1.5" stroke-dasharray="6 6"/>
-
-    <!-- RIGHT: Hilarious Overclocked Daemon Console -->
-    <rect x="562" y="28" width="610" height="218" rx="12" fill="#04050e" fill-opacity="0.92" stroke="#00f5ff" stroke-opacity="0.45" stroke-width="1.4"/>
-    <circle cx="584" cy="48" r="5" fill="#ff2e63"/>
-    <circle cx="602" cy="48" r="5" fill="#facc15"/>
-    <circle cx="620" cy="48" r="5" fill="#22ff88"/>
-    <text x="644" y="52" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="700">root@meat-daemon-404:~# ./chaos.sh</text>
-    <line x1="562" y1="68" x2="1172" y2="68" stroke="#1e293b" stroke-width="1.2"/>
-    {''.join(logs_svg)}
-    <rect x="580" y="228" width="9" height="14" fill="#00f5ff">
-      <animate attributeName="opacity" values="1;0;1" dur="0.9s" repeatCount="indefinite"/>
-    </rect>
-
-    <!-- Overclocked Comedy Gauges -->
-    <g transform="translate(562, 266)">
-      <text x="0" y="14" fill="#00f5ff" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900">SANITY</text>
-      <rect x="86" y="3" width="230" height="14" rx="7" fill="#1e1b4b"/>
-      <rect x="86" y="3" width="24" height="14" rx="7" fill="#ff2e63">
-        <animate attributeName="width" values="22;48;14;32;8;22" dur="3.4s" repeatCount="indefinite"/>
-      </rect>
-
-      <text x="0" y="42" fill="#facc15" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900">COFFEE</text>
-      <rect x="86" y="31" width="230" height="14" rx="7" fill="#1e1b4b"/>
-      <rect x="86" y="31" width="224" height="14" rx="7" fill="#facc15">
-        <animate attributeName="width" values="210;230;196;230;210" dur="1.7s" repeatCount="indefinite"/>
-      </rect>
-
-      <text x="0" y="70" fill="#22ff88" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900">YOLO_LVL</text>
-      <rect x="86" y="59" width="230" height="14" rx="7" fill="#1e1b4b"/>
-      <rect x="86" y="59" width="196" height="14" rx="7" fill="#22ff88">
-        <animate attributeName="width" values="160;228;180;230;160" dur="2.3s" repeatCount="indefinite"/>
-      </rect>
-
-      <text x="0" y="98" fill="#ff2e63" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900">FRI_DEPLOY</text>
-      <text x="86" y="98" fill="#ff2e63" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="900">
-        YES (NO BACKUP)
-        <animate attributeName="opacity" values="1;0.2;1" dur="0.9s" repeatCount="indefinite"/>
-      </text>
-    </g>
-
-    <!-- Giant Tempting Red Panic Button + Mischievous Cursor -->
-    <g transform="translate(918, 266)">
-      <rect width="254" height="106" rx="14" fill="url(#haz)" stroke="#ff2e63" stroke-width="2"/>
-      <rect x="18" y="18" width="218" height="70" rx="35" fill="#dc2626" stroke="#ffffff" stroke-width="2.2" filter="url(#dcGlow)">
-        <animate attributeName="fill" values="#dc2626;#ff2e63;#dc2626" dur="1.1s" repeatCount="indefinite"/>
-      </rect>
-      <text x="127" y="51" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,Consolas,monospace" font-size="17" font-weight="900" letter-spacing="2">DO NOT PRESS</text>
-      <text x="127" y="69" text-anchor="middle" fill="#fef08a" font-family="ui-monospace,Consolas,monospace" font-size="9.5" font-weight="800" letter-spacing="1.5">DEPLOY_TO_PROD.EXE</text>
-      <!-- Tempted animated mouse pointer! -->
-      <g>
-        <animateTransform attributeName="transform" type="translate" values="230,96;166,56;176,66;158,52;230,96" dur="3.6s" repeatCount="indefinite"/>
-        <polygon points="0,0 0,24 6,18 11,28 15,26 10,16 18,16" fill="#ffffff" stroke="#000000" stroke-width="1.4"/>
-      </g>
-    </g>
-  </g>
-  <rect x="1.5" y="1.5" width="{w - 3}" height="{h - 3}" rx="18" fill="none" stroke="#a855f7" stroke-opacity="0.7" stroke-width="2"/>
-</svg>
-"""
-
-
-# ---------------------------------------------------------------------------
-# SCENE 5: 14-Segment Glowing Cyber Serpent + Bouncing Color-Changing DVD 404!
-# ---------------------------------------------------------------------------
-def build_snake_portal_svg(stats: dict) -> str:
-    w, h = 1200, 290
-    cols, rows = 24, 5
-    gx0, gy0 = 72, 52
-    sx, sy = 45.8, 36.0
-    rng = random.Random(40405)
-
-    # Background energy orb grid
-    orbs = []
-    for r in range(rows):
-        for c in range(cols):
-            ox, oy = gx0 + c * sx, gy0 + r * sy
-            col = rng.choice(["#00f5ff", "#a855f7", "#ff2e63", "#22ff88", "#facc15"])
-            is_bright = rng.random() < 0.35
-            orbs.append(
-                f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="{4.2 if is_bright else 2.2}" fill="{col}" opacity="{0.65 if is_bright else 0.18}">'
-                + (f'<animate attributeName="opacity" values="0.2;0.95;0.2" dur="{1.6 + (c % 5) * 0.3:.1f}s" begin="-{r * 0.35:.1f}s" repeatCount="indefinite"/>' if is_bright else "")
-                + "</circle>"
-            )
-
-    # Serpentine closed loop path visiting the arena!
-    path_pts = []
-    for r in range(rows):
-        if r % 2 == 0:
-            for c in range(cols):
-                path_pts.append((gx0 + c * sx, gy0 + r * sy))
-        else:
-            for c in range(cols - 1, -1, -1):
-                path_pts.append((gx0 + c * sx, gy0 + r * sy))
-    # Return along left edge to close loop smoothly
-    path_pts.append((gx0, gy0))
-    snake_d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in path_pts)
-
-    # 14 glowing tapered snake segments following <mpath>!
-    snake_dur = 13.0
-    segs = []
-    n_seg = 14
-    for i in range(n_seg - 1, -1, -1):
-        t_frac = i / n_seg
-        rad = 11.5 - t_frac * 6.5
-        col = "#ffffff" if i == 0 else (["#00f5ff", "#38bdf8", "#818cf8", "#a855f7", "#ec4899", "#ff2e63"][min(5, int(t_frac * 6))])
-        lag = i * 0.135
-        if i == 0:
-            # Fierce snake head with glowing eyes!
-            body = (
-                f'<circle r="{rad:.1f}" fill="{col}" stroke="#00f5ff" stroke-width="2" filter="url(#snGlow)"/>'
-                f'<circle cx="4" cy="-4" r="2.6" fill="#ff2e63"/>'
-                f'<circle cx="4" cy="4" r="2.6" fill="#ff2e63"/>'
-            )
-        else:
-            body = f'<circle r="{rad:.1f}" fill="{col}" opacity="{1.0 - t_frac * 0.45:.2f}" filter="url(#snGlow)"/>'
-        segs.append(
-            f'<g><animateMotion dur="{snake_dur}s" begin="-{lag:.3f}s" rotate="auto" repeatCount="indefinite">'
-            f'<mpath href="#snakeLoop"/></animateMotion>{body}</g>'
-        )
-
-    # Classic bouncing DVD-screensaver-style 404 badge!
-    # Prime durations guarantee it roams the entire arena and bounces dramatically!
-    dvd_w, dvd_h = 128, 52
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Neon Snake and Bouncing DVD 404">
-  <defs>
-    <clipPath id="snClip"><rect width="{w}" height="{h}" rx="18"/></clipPath>
-    <linearGradient id="snBg" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#050412"/>
-      <stop offset="50%" stop-color="#0d0826"/>
-      <stop offset="100%" stop-color="#050412"/>
-    </linearGradient>
-    <filter id="snGlow" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="4.5" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-  </defs>
-
-  <g clip-path="url(#snClip)">
-    <rect width="{w}" height="{h}" fill="url(#snBg)"/>
-    <path id="snakeLoop" d="{snake_d}" fill="none" stroke="#00f5ff" stroke-opacity="0.11" stroke-width="1.5"/>
-    <g>{''.join(orbs)}</g>
-
-    <!-- 14-segment slithering cyber serpent -->
-    <g>{''.join(segs)}</g>
-
-    <!-- Bouncing DVD-style 404 Logo (independent X/Y prime periods, clean starting offset!) -->
-    <g>
-      <animateTransform attributeName="transform" type="translate" values="16,0;{w - dvd_w - 16},0;16,0" dur="10.7s" begin="-3.8s" repeatCount="indefinite"/>
-      <g>
-        <animateTransform attributeName="transform" type="translate" values="0,14;0,{h - dvd_h - 34};0,14" dur="6.3s" begin="-2.2s" repeatCount="indefinite"/>
-        <rect width="{dvd_w}" height="{dvd_h}" rx="26" fill="#060516" fill-opacity="0.92" stroke="#00f5ff" stroke-width="2.6" filter="url(#snGlow)">
-          <animate attributeName="stroke" values="#00f5ff;#ff2e63;#facc15;#22ff88;#a855f7;#00f5ff" dur="7.5s" repeatCount="indefinite"/>
-        </rect>
-        <text x="{dvd_w / 2}" y="30" text-anchor="middle" fill="#00f5ff" font-family="ui-monospace,Consolas,monospace" font-size="24" font-weight="900" letter-spacing="3">
-          404
-          <animate attributeName="fill" values="#00f5ff;#ff2e63;#facc15;#22ff88;#a855f7;#00f5ff" dur="7.5s" repeatCount="indefinite"/>
-        </text>
-        <text x="{dvd_w / 2}" y="43" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace,Consolas,monospace" font-size="7.5" font-weight="800" letter-spacing="2">DVD // MODE</text>
-      </g>
-    </g>
-
-    <!-- Bottom hilarious promise -->
-    <rect x="0" y="{h - 28}" width="{w}" height="28" fill="#060412" opacity="0.9"/>
-    <text x="{w // 2}" y="{h - 10}" text-anchor="middle" fill="#22ff88" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="900" letter-spacing="2.8">
-      IF THE 404 HITS THE EXACT CORNER, I WILL FIX ALL MY BUGS
-      <animate attributeName="opacity" values="0.65;1;0.65" dur="2.1s" repeatCount="indefinite"/>
-    </text>
-  </g>
-  <rect x="1.5" y="1.5" width="{w - 3}" height="{h - 3}" rx="18" fill="none" stroke="#22ff88" stroke-opacity="0.62" stroke-width="2"/>
 </svg>
 """
 
 
 def main() -> None:
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    # Remove stale v1 files so the repo stays clean
-    for old in ("hero.svg", "pulse-divider.svg", "contrib-3d.svg", "spectrum.svg", "galaxy.svg", "footer.svg"):
-        p = ASSETS_DIR / old
-        if p.exists():
-            p.unlink()
+    # Remove any old assets so only the cohesive Honkai: Star Rail suite remains
+    keep = {"hsr-express.svg", "hsr-warp.svg", "hsr-simu.svg", "hsr-ult.svg", "hsr-ticket.svg"}
+    for existing in list(ASSETS_DIR.glob("*.svg")):
+        if existing.name not in keep:
+            existing.unlink()
 
     raw = fetch_github_data()
     stats = compute_stats(raw)
 
     outputs = {
-        "hero-warp.svg": build_hero_warp_svg(stats),
-        "commit-arcade.svg": build_commit_arcade_svg(stats),
-        "cyber-rocket.svg": build_cyber_rocket_svg(stats),
-        "daemon-chaos.svg": build_daemon_chaos_svg(stats),
-        "snake-portal.svg": build_snake_portal_svg(stats),
+        "hsr-express.svg": build_hsr_express_svg(stats),
+        "hsr-warp.svg": build_hsr_warp_svg(),
+        "hsr-simu.svg": build_hsr_simu_svg(stats),
+        "hsr-ult.svg": build_hsr_ult_svg(),
+        "hsr-ticket.svg": build_hsr_ticket_svg(stats),
     }
     for name, content in outputs.items():
         p = ASSETS_DIR / name

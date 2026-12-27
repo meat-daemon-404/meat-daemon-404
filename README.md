@@ -1,11 +1,11 @@
 <div align="center">
-  <img src="./assets/hero-warp.svg" width="100%" alt="MEAT-DAEMON-404" />
+  <img src="./assets/hsr-express.svg" width="100%" alt="Astral Express" />
   <br />
-  <img src="./assets/commit-arcade.svg" width="100%" alt="Commit Invaders" />
+  <img src="./assets/hsr-warp.svg" width="100%" alt="Event Warp 5-Star" />
   <br />
-  <img src="./assets/cyber-rocket.svg" width="100%" alt="Cyber Cat Rocket" />
+  <img src="./assets/hsr-simu.svg" width="100%" alt="Simulated Universe" />
   <br />
-  <img src="./assets/daemon-chaos.svg" width="100%" alt="4D Tesseract & Daemon Console" />
+  <img src="./assets/hsr-ult.svg" width="100%" alt="Ultimate Slash" />
   <br />
-  <img src="./assets/snake-portal.svg" width="100%" alt="Neon Snake & Bouncing 404" />
+  <img src="./assets/hsr-ticket.svg" width="100%" alt="Astral Express Boarding Pass" />
 </div>
