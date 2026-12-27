@@ -1,4 +1,4 @@
-name: Update Star Rail Live Profile
+name: Update Trailblaze Profile
 
 on:
   schedule:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".github/scripts/update_stats_card.py"
+      - ".github/scripts/update_passport.py"
       - ".github/workflows/update-fx.yml"
 
 permissions:
@@ -27,20 +27,20 @@ jobs:
           pip install --quiet pillow
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei > /dev/null
 
-      - name: Refresh stats card & live HSR group chat
+      - name: Refresh Trailblaze Profile card
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_LOGIN: ${{ github.repository_owner }}
-        run: python .github/scripts/update_stats_card.py
+        run: python .github/scripts/update_passport.py
 
-      - name: Commit updated live assets
+      - name: Commit updated passport
         run: |
-          if git diff --quiet assets/hsr-stats.jpg assets/hsr-groupchat.gif; then
-            echo "No live changes"
+          if git diff --quiet assets/hsr-passport.jpg; then
+            echo "No passport changes"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A assets/hsr-stats.jpg assets/hsr-groupchat.gif
-          git commit -m "chore: refresh live Star Rail stats & group chat"
+          git add -A assets/hsr-passport.jpg
+          git commit -m "chore: refresh Trailblaze Profile stats"
           git push
