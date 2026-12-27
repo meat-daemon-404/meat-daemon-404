@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Refreshes assets/hsr-passport.jpg every 6h using live GitHub GraphQL stats."""
+"""Refreshes animated 60fps assets/hsr-passport.svg every 6h via GitHub Actions."""
 
 from __future__ import annotations
 
+import base64
+import io
 import json
 import os
+import random
 import subprocess
 import urllib.request
 from pathlib import Path
@@ -12,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL = ROOT / ".github" / "passport_tpl"
-OUT = ROOT / "assets" / "hsr-passport.jpg"
+OUT = ROOT / "assets" / "hsr-passport.svg"
 LOGIN = os.environ.get("GITHUB_LOGIN", "meat-daemon-404")
 
 QUERY = """
@@ -71,6 +74,11 @@ def draw_star4(d: ImageDraw.ImageDraw, cx: float, cy: float, r: float, fill, inn
     d.polygon(pts, fill=fill)
 
 
+def star4_svg_path(r: float = 8.5) -> str:
+    ir = r * 0.24
+    return f"M0,{-r:.1f} Q{ir:.1f},{-ir:.1f} {r:.1f},0 Q{ir:.1f},{ir:.1f} 0,{r:.1f} Q{-ir:.1f},{ir:.1f} {-r:.1f},0 Q{-ir:.1f},{-ir:.1f} 0,{-r:.1f} Z"
+
+
 def fetch_stats() -> dict:
     payload = json.dumps({"query": QUERY, "variables": {"login": LOGIN}}).encode("utf-8")
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
@@ -112,7 +120,7 @@ def main():
     f_zh_14 = load_font(["/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", r"C:\Windows\Fonts\msyhbd.ttc"], 14)
     f_zh_13 = load_font(["/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", r"C:\Windows\Fonts\msyhbd.ttc"], 13)
     f_zh_12 = load_font(["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", r"C:\Windows\Fonts\msyh.ttc"], 12)
-    f_zh_12b = load_font(["/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", r"C:\Windows\Fonts\msyhbd.ttc"], 12)
+    f_zh_11 = load_font(["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", r"C:\Windows\Fonts\msyh.ttc"], 11)
 
     d.text((54, 40), "漫游签证", font=f_zh_22, fill=(*GOLD_BRIGHT, 255))
     d.text((156, 48), "TRAILBLAZE PROFILE", font=f_serif, fill=(*GOLD, 215))
@@ -129,12 +137,11 @@ def main():
     d.text((250, 157), "GitHub 实时同步", anchor="mt", font=f_zh_12, fill=(*GOLD_BRIGHT, 245))
 
     d.rounded_rectangle([54, 218, 528, 336], radius=10, fill=(14, 20, 42, 190), outline=(*GOLD, 120), width=1)
-    top_metrics = [
+    for i, (lbl, val) in enumerate([
         ("年度提交", f"{stats['total']:,}"),
         ("单日最高", f"{stats['max_day']}"),
         ("活跃天数", f"{stats['active_days']}"),
-    ]
-    for i, (lbl, val) in enumerate(top_metrics):
+    ]):
         mx = 54 + i * 158 + 79
         d.text((mx, 232), val, anchor="mt", font=f_serif_num, fill=(*GOLD_BRIGHT, 255))
         d.text((mx, 272), lbl, anchor="mt", font=f_zh_12, fill=(*MUTED, 235))
@@ -147,24 +154,28 @@ def main():
     d.text((406, 308), f"获得 Star  {stats['stars']}", anchor="mt", font=f_zh_13, fill=(*WHITE, 235))
 
     d.text((54, 358), "支援角色", font=f_zh_14, fill=(*GOLD, 240))
-    d.text((120, 361), "FEATURED SHOWCASE", font=f_serif_sm, fill=(*MUTED, 200))
+    d.text((120, 361), "FEATURED SHOWCASE  ·  8 / 8", font=f_serif_sm, fill=(*MUTED, 200))
 
     supports = [
-        ("icon_hyacine.png",   "el_wind.png",    "风堇", (125, 211, 252)),
-        ("icon_acheron.png",   "el_thunder.png", "黄泉", (255, 108, 138)),
-        ("icon_firefly.png",   "el_fire.png",    "流萤", (110, 231, 183)),
-        ("icon_castorice.png", "el_quantum.png", "遐蝶", (192, 132, 252)),
+        ("icon_hyacine.png",   "el_wind.png",    "风堇",   (125, 211, 252)),
+        ("icon_acheron.png",   "el_thunder.png", "黄泉",   (255, 108, 138)),
+        ("icon_firefly.png",   "el_fire.png",    "流萤",   (110, 231, 183)),
+        ("icon_castorice.png", "el_quantum.png", "遐蝶",   (196, 162, 255)),
+        ("icon_cyrene.png",    "el_ice.png",     "昔涟",   (249, 168, 212)),
+        ("icon_theherta.png",  "el_ice.png",     "大黑塔", (192, 132, 252)),
+        ("icon_sw.png",        "el_quantum.png", "银狼",   (56, 189, 248)),
+        ("icon_sparkle.png",   "el_quantum.png", "花火",   (251, 113, 133)),
     ]
     for i, (ic_fn, el_fn, nm, acc) in enumerate(supports):
-        sx = 54 + i * 124
-        sy = 386
-        d.ellipse([sx, sy, sx + 72, sy + 72], fill=(22, 28, 56, 255), outline=(*acc, 230), width=2)
-        ov.alpha_composite(circle_img(Image.open(TPL / ic_fn), 66), (sx + 3, sy + 3))
-        el_im = contain_fit(Image.open(TPL / el_fn), 24, 24)
-        d.ellipse([sx - 3, sy + 46, sx + 25, sy + 74], fill=(12, 16, 34, 240), outline=(*acc, 200), width=1)
-        ov.alpha_composite(el_im, (sx - 1, sy + 48))
+        sx = 54 + i * 60
+        sy = 392
+        d.ellipse([sx, sy, sx + 50, sy + 50], fill=(22, 28, 56, 255), outline=(*acc, 235), width=2)
+        ov.alpha_composite(circle_img(Image.open(TPL / ic_fn), 46), (sx + 2, sy + 2))
+        el_im = contain_fit(Image.open(TPL / el_fn), 17, 17)
+        d.ellipse([sx - 2, sy + 33, sx + 19, sy + 54], fill=(12, 16, 34, 240), outline=(*acc, 200), width=1)
+        ov.alpha_composite(el_im, (sx, sy + 35))
         d = ImageDraw.Draw(ov)
-        d.text((sx + 36, sy + 76), nm, anchor="mt", font=f_zh_12b, fill=(*WHITE, 235))
+        d.text((sx + 25, sy + 56), nm, anchor="mt", font=f_zh_11, fill=(*WHITE, 230))
 
     d.rounded_rectangle([12, 12, w - 12, h - 12], radius=16, outline=(*GOLD, 210), width=2)
     d.rounded_rectangle([17, 17, w - 17, h - 17], radius=12, outline=(*GOLD_BRIGHT, 85), width=1)
@@ -172,7 +183,61 @@ def main():
         draw_star4(d, sx, sy, 6.5, (*GOLD_BRIGHT, 235))
 
     bg.alpha_composite(ov)
-    bg.convert("RGB").save(OUT, quality=93, optimize=True)
+    buf = io.BytesIO()
+    bg.convert("RGB").save(buf, format="JPEG", quality=86, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+    # 60fps pure-SVG SMIL VFX overlay
+    rng = random.Random(100)
+    parts = [
+        '<g opacity="0.52">'
+        '<circle cx="820" cy="240" r="186" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-dasharray="18 10 4 10">'
+        '<animateTransform attributeName="transform" type="rotate" from="0 820 240" to="360 820 240" dur="34s" repeatCount="indefinite"/>'
+        '</circle>'
+        '<circle cx="820" cy="240" r="226" fill="none" stroke="#f5d78e" stroke-width="0.9" stroke-dasharray="6 12">'
+        '<animateTransform attributeName="transform" type="rotate" from="360 820 240" to="0 820 240" dur="46s" repeatCount="indefinite"/>'
+        '</circle></g>',
+        f'<rect x="-240" y="0" width="150" height="{h}" fill="url(#foilP)" transform="skewX(-22)">'
+        f'<animate attributeName="x" values="-240;{w + 260};{w + 260}" keyTimes="0;0.34;1" dur="6.8s" repeatCount="indefinite"/></rect>',
+        '<circle cx="820" cy="240" r="60" fill="none" stroke="#7dd3fc" stroke-width="1.6" opacity="0">'
+        '<animate attributeName="r" values="70;260" dur="4.6s" repeatCount="indefinite"/>'
+        '<animate attributeName="opacity" values="0.55;0" dur="4.6s" repeatCount="indefinite"/></circle>',
+        '<circle cx="103" cy="145" r="54" fill="none" stroke="#fff3c4" stroke-width="1.2" stroke-dasharray="16 10" opacity="0.72">'
+        '<animateTransform attributeName="transform" type="rotate" from="0 103 145" to="360 103 145" dur="18s" repeatCount="indefinite"/></circle>',
+    ]
+    cols = ["#7dd3fc", "#f9a8d4", "#fff3c4", "#a7f3d0"]
+    for i in range(18):
+        px, py = rng.uniform(360, w - 30), rng.uniform(40, h - 20)
+        sr, dur, beg = rng.uniform(3.5, 7.5), rng.uniform(4.2, 7.5), rng.uniform(0, 6.0)
+        parts.append(
+            f'<g transform="translate({px:.1f},{py:.1f})"><path d="{star4_svg_path(sr)}" fill="{cols[i % 4]}" opacity="0">'
+            f'<animateTransform attributeName="transform" type="translate" values="0,35;0,-120" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;0.95;0.5;0" dur="{dur:.2f}s" begin="-{beg:.2f}s" repeatCount="indefinite"/></path></g>'
+        )
+    for (sx, sy), bi in zip([(26, 26), (w - 26, 26), (26, h - 26), (w - 26, h - 26)], [0, 0.8, 1.6, 2.4]):
+        parts.append(
+            f'<g transform="translate({sx},{sy})"><path d="{star4_svg_path(8.5)}" fill="#fff3c4" opacity="0.4">'
+            f'<animate attributeName="opacity" values="0.35;1;0.35" dur="3.0s" begin="-{bi}s" repeatCount="indefinite"/></path></g>'
+        )
+
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img">
+  <defs>
+    <clipPath id="cpP"><rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="16"/></clipPath>
+    <linearGradient id="foilP" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0"/>
+      <stop offset="46%" stop-color="#fff3c4" stop-opacity="0.16"/>
+      <stop offset="52%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="58%" stop-color="#7dd3fc" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#cpP)">
+    <image href="data:image/jpeg;base64,{b64}" width="{w}" height="{h}"/>
+    {''.join(parts)}
+  </g>
+</svg>
+"""
+    OUT.write_text(svg, encoding="utf-8")
     print(f"updated {OUT.relative_to(ROOT)} ({stats})")
 
 
