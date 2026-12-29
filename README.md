@@ -36,7 +36,7 @@ Local-first tools, verifiable agent runtimes, and offline-native software — bu
 | Track | Project / Contribution | Result / Status |
 | :--- | :--- | :--- |
 | Devpost Open Agentic Web Challenge | [`veriweb`](https://github.com/meat-daemon-404/veriweb) ([Live](https://meat-daemon-404.github.io/veriweb/) · [Demo](https://youtu.be/1GfTr4l0DT0)) | **Submitted 5/5** |
-| ModelScope 2027 · Track 5.2 | [`distill-forge`](https://github.com/meat-daemon-404/distill-forge) ([Live](https://meat-daemon-404.github.io/distill-forge/) · [Dataset Browser](https://meat-daemon-404.github.io/distill-forge/dataset-browser.html)) | Shipped & Live |
+| ModelScope 2027 · Track 5.2 (Computer / Browser Use) | [`veriweb`](https://github.com/meat-daemon-404/veriweb) (Hybrid Browser+Desktop UIA · [Live](https://meat-daemon-404.github.io/veriweb/)) | Registered & Ready |
 | Kaggle Santa 2026 | Optimization Solver | `123,588` · **#1,101 of 8,065** |
 | Left to Solve | Lean 4 Formalization | PR `#401634` |
 
